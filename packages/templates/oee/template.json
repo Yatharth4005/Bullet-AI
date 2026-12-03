@@ -1,0 +1,31 @@
+{
+  "name": "OEE dashboard",
+  "description": "Availability, performance and quality for one line, with output against target and downtime by reason.",
+  "category": "plant",
+  "order": 2,
+  "highlights": ["OEE", "Downtime", "Output vs target"],
+  "sources": [
+    {
+      "id": "simulator",
+      "type": "simulator",
+      "name": "Simulator",
+      "enabled": true,
+      "intervalMs": 1000,
+      "tags": [
+        { "name": "line1.state", "description": "Line 1 state", "signal": { "kind": "states", "values": ["Running", "Changeover", "Stopped"], "weights": [20, 2, 1], "dwellSec": 50 } },
+        { "name": "line1.availability", "description": "Availability", "unit": "%", "min": 0, "max": 100, "signal": { "kind": "walk", "min": 84, "max": 96, "step": 0.25 } },
+        { "name": "line1.performance", "description": "Performance", "unit": "%", "min": 0, "max": 100, "signal": { "kind": "walk", "min": 78, "max": 95, "step": 0.3 } },
+        { "name": "line1.quality", "description": "Quality", "unit": "%", "min": 0, "max": 100, "signal": { "kind": "walk", "min": 96.5, "max": 99.6, "step": 0.08 } },
+        { "name": "line1.good_count", "description": "Good units this shift", "unit": "units", "signal": { "kind": "counter", "ratePerSec": 1.9, "resetAt": 60000 } },
+        { "name": "line1.reject_count", "description": "Rejected this shift", "unit": "units", "signal": { "kind": "counter", "ratePerSec": 0.035, "resetAt": 1200, "jitter": 0.6 } },
+        { "name": "line1.target_count", "description": "Shift target", "unit": "units", "signal": { "kind": "constant", "value": 52000 } },
+        { "name": "line1.speed", "description": "Line speed", "unit": "units/min", "min": 0, "max": 140, "signal": { "kind": "walk", "min": 96, "max": 128, "step": 1.6 } },
+        { "name": "line1.downtime.changeover", "description": "Changeover", "unit": "min", "signal": { "kind": "counter", "ratePerSec": 0.011, "jitter": 0.5 } },
+        { "name": "line1.downtime.jam", "description": "Jams and blockages", "unit": "min", "signal": { "kind": "counter", "ratePerSec": 0.0075, "jitter": 0.7 } },
+        { "name": "line1.downtime.no_material", "description": "Waiting for material", "unit": "min", "signal": { "kind": "counter", "ratePerSec": 0.0052, "jitter": 0.7 } },
+        { "name": "line1.downtime.maintenance", "description": "Unplanned maintenance", "unit": "min", "signal": { "kind": "counter", "ratePerSec": 0.0034, "jitter": 0.8 } },
+        { "name": "line1.downtime.other", "description": "Other", "unit": "min", "signal": { "kind": "counter", "ratePerSec": 0.0016, "jitter": 0.8 } }
+      ]
+    }
+  ]
+}

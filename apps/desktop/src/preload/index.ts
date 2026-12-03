@@ -1,0 +1,47 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { AgentEvent, BulletApi } from '../shared/types.ts'
+
+const call =
+  (channel: string) =>
+  (...args: unknown[]) =>
+    ipcRenderer.invoke(channel, ...args)
+
+const api = {
+  templates: { list: call('templates.list') },
+  projects: {
+    list: call('projects.list'),
+    create: call('projects.create'),
+    open: call('projects.open'),
+    close: call('projects.close'),
+    rename: call('projects.rename'),
+    remove: call('projects.remove'),
+    reveal: call('projects.reveal'),
+  },
+  files: { list: call('files.list'), read: call('files.read'), write: call('files.write') },
+  agent: {
+    send: call('agent.send'),
+    stop: call('agent.stop'),
+    clear: call('agent.clear'),
+    onEvent(listener: (event: AgentEvent) => void) {
+      const handler = (_: unknown, event: AgentEvent) => listener(event)
+      ipcRenderer.on('agent:event', handler)
+      return () => ipcRenderer.removeListener('agent:event', handler)
+    },
+  },
+  data: {
+    snapshot: call('data.snapshot'),
+    saveSource: call('data.saveSource'),
+    removeSource: call('data.removeSource'),
+  },
+  publish: { start: call('publish.start'), stop: call('publish.stop') },
+  settings: {
+    get: call('settings.get'),
+    setApiKey: call('settings.setApiKey'),
+    setProvider: call('settings.setProvider'),
+    setModel: call('settings.setModel'),
+    listModels: call('settings.listModels'),
+  },
+  shell: { openExternal: call('shell.openExternal') },
+} as unknown as BulletApi
+
+contextBridge.exposeInMainWorld('bullet', api)

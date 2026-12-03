@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Flat node_modules: the desktop app serves generated projects against this
+# tree (see apps/desktop/src/main/paths.ts) and electron-builder packages it.
+nodeLinker: hoisted
+
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+  - "@swc/core"
+  - "@tailwindcss/oxide"

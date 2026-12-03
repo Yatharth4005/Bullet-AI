@@ -1,0 +1,8 @@
+{
+  "name": "Shift handover log",
+  "description": "A simple app for operators to record notes, tag equipment and close out open items between shifts.",
+  "category": "app",
+  "order": 4,
+  "highlights": ["Web app", "Notes", "Open items"],
+  "sources": []
+}

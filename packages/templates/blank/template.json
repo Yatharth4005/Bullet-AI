@@ -1,0 +1,8 @@
+{
+  "name": "Blank project",
+  "description": "An empty project. Describe what you need and Bullet builds it from scratch.",
+  "category": "app",
+  "order": 0,
+  "highlights": [],
+  "sources": []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "bullet-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Bullet AI — build plant dashboards and web apps by describing them.",
+  "packageManager": "pnpm@10.30.1",
+  "scripts": {
+    "dev": "pnpm --filter @bullet/desktop dev",
+    "dev:web": "pnpm --filter @bullet/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @bullet/desktop test",
+    "package:win": "pnpm --filter @bullet/desktop package:win"
+  }
+}

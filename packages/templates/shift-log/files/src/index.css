@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+/*
+ * Colors come from @bullet/plant, which defines light and dark values for each
+ * role. Use them as Tailwind classes: bg-page, bg-surface, text-ink, text-ink-2,
+ * border-line. Components in src/components/ui use the shadcn/ui names
+ * (bg-background, bg-card, text-muted-foreground, border-border…) mapped onto the
+ * same palette. Status colors (good, warning, serious, critical) are for state only.
+ */
+@theme inline {
+  --color-page: var(--bp-page);
+  --color-surface: var(--bp-surface);
+  --color-ink: var(--bp-text);
+  --color-ink-2: var(--bp-text-2);
+  --color-line: var(--bp-border);
+  --color-grid: var(--bp-grid);
+  --color-track: var(--bp-track);
+  --color-series-1: var(--bp-series-1);
+  --color-series-2: var(--bp-series-2);
+  --color-series-3: var(--bp-series-3);
+  --color-series-4: var(--bp-series-4);
+  --color-series-5: var(--bp-series-5);
+  --color-series-6: var(--bp-series-6);
+  --color-series-7: var(--bp-series-7);
+  --color-series-8: var(--bp-series-8);
+  --color-good: var(--bp-good);
+  --color-warning: var(--bp-warning);
+  --color-serious: var(--bp-serious);
+  --color-critical: var(--bp-critical);
+  /* shadcn/ui roles for src/components/ui, mapped onto the same plant palette. */
+  --color-background: var(--bp-page);
+  --color-foreground: var(--bp-text);
+  --color-card: var(--bp-surface);
+  --color-card-foreground: var(--bp-text);
+  --color-popover: var(--bp-surface);
+  --color-popover-foreground: var(--bp-text);
+  --color-primary: var(--bp-text);
+  --color-primary-foreground: var(--bp-surface);
+  --color-secondary: var(--bp-track);
+  --color-secondary-foreground: var(--bp-text);
+  --color-muted: var(--bp-track);
+  --color-muted-foreground: var(--bp-text-2);
+  --color-accent: var(--bp-track);
+  --color-accent-foreground: var(--bp-text);
+  --color-destructive: var(--bp-critical);
+  --color-border: var(--bp-border);
+  --color-input: var(--bp-border);
+  --color-ring: var(--bp-series-1);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--bp-border);
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bp-page);
+  color: var(--bp-text);
+  font-family: var(--font-sans);
+}

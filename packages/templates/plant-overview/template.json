@@ -1,0 +1,29 @@
+{
+  "name": "Plant overview",
+  "description": "One screen for the whole site: line status, output, utilities and active alarms.",
+  "category": "plant",
+  "order": 1,
+  "highlights": ["Line status", "Utilities", "Alarms"],
+  "sources": [
+    {
+      "id": "simulator",
+      "type": "simulator",
+      "name": "Simulator",
+      "enabled": true,
+      "intervalMs": 1000,
+      "tags": [
+        { "name": "line1.state", "description": "Line 1 — Filling", "signal": { "kind": "states", "values": ["Running", "Idle", "Fault"], "weights": [18, 2, 1], "dwellSec": 45 } },
+        { "name": "line2.state", "description": "Line 2 — Packaging", "signal": { "kind": "states", "values": ["Running", "Idle", "Fault"], "weights": [16, 3, 1], "dwellSec": 60 } },
+        { "name": "line3.state", "description": "Line 3 — Palletizing", "signal": { "kind": "states", "values": ["Running", "Idle", "Fault"], "weights": [14, 4, 1], "dwellSec": 75 } },
+        { "name": "line1.rate", "description": "Line 1", "unit": "units/min", "min": 0, "max": 160, "signal": { "kind": "walk", "min": 104, "max": 142, "step": 2.5 } },
+        { "name": "line2.rate", "description": "Line 2", "unit": "units/min", "min": 0, "max": 160, "signal": { "kind": "walk", "min": 88, "max": 126, "step": 2.5 } },
+        { "name": "line3.rate", "description": "Line 3", "unit": "units/min", "min": 0, "max": 160, "signal": { "kind": "walk", "min": 60, "max": 104, "step": 3 } },
+        { "name": "plant.production_today", "description": "Produced this shift", "unit": "units", "signal": { "kind": "counter", "ratePerSec": 5.4, "resetAt": 180000 } },
+        { "name": "plant.power", "description": "Site power", "unit": "kW", "min": 0, "max": 1000, "signal": { "kind": "sine", "min": 520, "max": 760, "periodSec": 420, "noise": 0.08 } },
+        { "name": "utilities.steam_pressure", "description": "Steam header pressure", "unit": "bar", "min": 0, "max": 16, "signal": { "kind": "walk", "min": 9.2, "max": 12.9, "step": 0.12 } },
+        { "name": "utilities.air_pressure", "description": "Compressed air pressure", "unit": "bar", "min": 0, "max": 10, "signal": { "kind": "walk", "min": 6.2, "max": 7.4, "step": 0.05 } },
+        { "name": "utilities.chw_supply_temp", "description": "Chilled water supply", "unit": "°C", "min": 0, "max": 15, "signal": { "kind": "sine", "min": 5.6, "max": 8.4, "periodSec": 600, "noise": 0.05 } }
+      ]
+    }
+  ]
+}

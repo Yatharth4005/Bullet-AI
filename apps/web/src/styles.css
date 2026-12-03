@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+@source '.';
+
+/*
+ * Bullet AI website. Light: a lavender-grey page with large white sheets for
+ * each section, one brand blue shared with the desktop app.
+ */
+:root {
+  color-scheme: light;
+  --brand: #5b7cfa;
+  --page: #ecedf3;
+  --ink: #0f1222;
+  --ink-2: #555b70;
+  --ink-3: #8a90a3;
+  --line: #e4e6ee;
+  --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+  }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: rgb(91 124 250 / 0.22);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* One white sheet per section, floating on the page background. */
+  .sheet {
+    margin: 24px auto 0;
+    max-width: 1440px;
+    border-radius: 28px;
+    background: #fff;
+    padding: 96px 24px;
+  }
+  .card {
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #f9faff 0%, #fff 60%);
+    padding: 32px;
+  }
+}
+
+@media (max-width: 1480px) {
+  .sheet {
+    margin-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+  }
+}

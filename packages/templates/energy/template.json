@@ -1,0 +1,26 @@
+{
+  "name": "Energy monitor",
+  "description": "Site demand against the contract limit, consumption by area, and power quality.",
+  "category": "plant",
+  "order": 3,
+  "highlights": ["Demand", "By area", "Power factor"],
+  "sources": [
+    {
+      "id": "simulator",
+      "type": "simulator",
+      "name": "Simulator",
+      "enabled": true,
+      "intervalMs": 1000,
+      "tags": [
+        { "name": "energy.process.power", "description": "Process lines", "unit": "kW", "min": 0, "max": 600, "signal": { "kind": "walk", "min": 310, "max": 455, "step": 5 } },
+        { "name": "energy.hvac.power", "description": "HVAC and chillers", "unit": "kW", "min": 0, "max": 300, "signal": { "kind": "sine", "min": 120, "max": 215, "periodSec": 540, "noise": 0.06 } },
+        { "name": "energy.air.power", "description": "Compressed air", "unit": "kW", "min": 0, "max": 200, "signal": { "kind": "walk", "min": 78, "max": 142, "step": 3 } },
+        { "name": "energy.lighting.power", "description": "Lighting and offices", "unit": "kW", "min": 0, "max": 80, "signal": { "kind": "sine", "min": 34, "max": 46, "periodSec": 900, "noise": 0.05 } },
+        { "name": "energy.today", "description": "Energy used today", "unit": "kWh", "signal": { "kind": "counter", "ratePerSec": 0.19, "jitter": 0.1 } },
+        { "name": "energy.power_factor", "description": "Power factor", "min": 0.7, "max": 1, "signal": { "kind": "walk", "min": 0.88, "max": 0.98, "step": 0.004 } },
+        { "name": "energy.voltage", "description": "Supply voltage", "unit": "V", "min": 380, "max": 440, "signal": { "kind": "walk", "min": 404, "max": 422, "step": 0.6 } },
+        { "name": "energy.frequency", "description": "Frequency", "unit": "Hz", "min": 49, "max": 51, "signal": { "kind": "walk", "min": 49.9, "max": 50.1, "step": 0.01 } }
+      ]
+    }
+  ]
+}

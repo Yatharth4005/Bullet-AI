@@ -1,0 +1,552 @@
+/*
+ * Bullet plant widgets. Colors are roles, defined once per theme below.
+ * Dashboards follow the OS theme unless <html data-theme="light|dark"> pins one.
+ * Status colors are reserved for state (good / warning / serious / critical) and
+ * always ship with an icon and a label — never use them as series colors.
+ */
+:root {
+  color-scheme: light;
+  --bp-page: #f9f9f9;
+  --bp-surface: #ffffff;
+  --bp-text: #191919;
+  --bp-text-2: #666666;
+  --bp-grid: #e7e7e7;
+  --bp-axis: #c2c2c2;
+  --bp-border: rgba(11, 11, 11, 0.1);
+  --bp-track: #ececec;
+  --bp-series-1: #257de0;
+  --bp-series-2: #f47230;
+  --bp-series-3: #00b894;
+  --bp-series-4: #f2a600;
+  --bp-series-5: #ee7fac;
+  --bp-series-6: #008a17;
+  --bp-series-7: #6a4ce2;
+  --bp-series-8: #ec4647;
+  --bp-good: #0aac23;
+  --bp-warning: #fbb315;
+  --bp-serious: #f18a59;
+  --bp-critical: #dc3c3d;
+  --bp-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bp-radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --bp-page: #0b0b0b;
+    --bp-surface: #191919;
+    --bp-text: #efefef;
+    --bp-text-2: #9c9c9c;
+    --bp-grid: #303030;
+    --bp-axis: #474747;
+    --bp-border: rgba(255, 255, 255, 0.1);
+    --bp-track: #2a2a2a;
+    --bp-series-1: #338ced;
+    --bp-series-2: #e76624;
+    --bp-series-3: #00a888;
+    --bp-series-4: #d28e05;
+    --bp-series-5: #e24d8b;
+    --bp-series-6: #0aac23;
+    --bp-series-7: #9887ef;
+    --bp-series-8: #eb6263;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bp-page: #0b0b0b;
+  --bp-surface: #191919;
+  --bp-text: #efefef;
+  --bp-text-2: #9c9c9c;
+  --bp-grid: #303030;
+  --bp-axis: #474747;
+  --bp-border: rgba(255, 255, 255, 0.1);
+  --bp-track: #2a2a2a;
+  --bp-series-1: #338ced;
+  --bp-series-2: #e76624;
+  --bp-series-3: #00a888;
+  --bp-series-4: #d28e05;
+  --bp-series-5: #e24d8b;
+  --bp-series-6: #0aac23;
+  --bp-series-7: #9887ef;
+  --bp-series-8: #eb6263;
+}
+
+/* ---------- Panel ---------- */
+.bp-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bp-surface);
+  border: 1px solid var(--bp-border);
+  border-radius: var(--bp-radius);
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+}
+.bp-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 0;
+}
+.bp-panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bp-panel-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--bp-text-2);
+}
+.bp-panel-body {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+
+/* ---------- State chip (icon + label, never color alone) ---------- */
+.bp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--bp-text);
+  white-space: nowrap;
+}
+.bp-chip svg {
+  flex: none;
+}
+.bp-status-good {
+  color: var(--bp-good);
+}
+.bp-status-warning {
+  color: var(--bp-warning);
+}
+.bp-status-serious {
+  color: var(--bp-serious);
+}
+.bp-status-critical {
+  color: var(--bp-critical);
+}
+.bp-status-neutral,
+.bp-status-off,
+.bp-status-stale {
+  color: var(--bp-text-2);
+}
+
+/* ---------- Value tile ---------- */
+.bp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--bp-surface);
+  border: 1px solid var(--bp-border);
+  border-radius: var(--bp-radius);
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+  overflow: hidden;
+}
+.bp-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: transparent;
+}
+.bp-tile[data-state='warning']::before {
+  background: var(--bp-warning);
+}
+.bp-tile[data-state='critical']::before {
+  background: var(--bp-critical);
+}
+.bp-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+}
+.bp-tile-label {
+  font-size: 13px;
+  color: var(--bp-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-tile-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.bp-tile-num {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.bp-tile[data-size='lg'] .bp-tile-num {
+  font-size: 52px;
+}
+.bp-tile-unit {
+  font-size: 14px;
+  color: var(--bp-text-2);
+}
+.bp-tile[data-quality='stale'] .bp-tile-num,
+.bp-tile[data-quality='bad'] .bp-tile-num,
+.bp-tile[data-quality='unknown'] .bp-tile-num {
+  color: var(--bp-text-2);
+}
+.bp-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 2px;
+}
+
+/* ---------- Meter ---------- */
+.bp-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+}
+.bp-meter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+.bp-meter-label {
+  color: var(--bp-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-meter-value {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bp-meter-value small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bp-text-2);
+}
+.bp-meter-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bp-meter-track);
+}
+.bp-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--bp-meter-fill);
+  transition: width 0.4s ease;
+}
+.bp-meter-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--bp-text-2);
+  border-radius: 1px;
+}
+
+/* ---------- Gauge ---------- */
+.bp-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+}
+.bp-gauge svg {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+.bp-gauge-num {
+  font-size: 34px;
+  font-weight: 600;
+  fill: var(--bp-text);
+}
+.bp-gauge-unit,
+.bp-gauge-range {
+  font-size: 12px;
+  fill: var(--bp-text-2);
+}
+.bp-gauge-label {
+  font-size: 13px;
+  color: var(--bp-text-2);
+  text-align: center;
+}
+
+/* ---------- Tank ---------- */
+.bp-tank {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+}
+.bp-tank svg {
+  flex: none;
+}
+.bp-tank-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.bp-tank-label {
+  font-size: 13px;
+  color: var(--bp-text-2);
+}
+.bp-tank-num {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.bp-tank-num small {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--bp-text-2);
+}
+
+/* ---------- Status lamp ---------- */
+.bp-lamp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+  font-size: 13px;
+}
+.bp-lamp + .bp-lamp {
+  border-top: 1px solid var(--bp-grid);
+}
+.bp-lamp-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Trend chart ---------- */
+.bp-trend {
+  position: relative;
+  min-width: 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+}
+.bp-trend-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  margin-bottom: 6px;
+}
+.bp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--bp-text-2);
+}
+.bp-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bp-legend-key {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+.bp-legend-value {
+  color: var(--bp-text);
+  font-variant-numeric: tabular-nums;
+}
+.bp-trend-toggle {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--bp-text-2);
+  background: transparent;
+  border: 1px solid var(--bp-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.bp-trend-toggle:hover {
+  color: var(--bp-text);
+}
+.bp-trend-plot {
+  position: relative;
+}
+.bp-trend-plot svg {
+  display: block;
+  width: 100%;
+  outline: none;
+}
+.bp-trend-plot svg:focus-visible {
+  outline: 2px solid var(--bp-series-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.bp-axis-text {
+  font-size: 11px;
+  fill: var(--bp-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bp-trend-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--bp-text-2);
+  pointer-events: none;
+}
+.bp-tooltip {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  min-width: 120px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--bp-surface);
+  border: 1px solid var(--bp-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+.bp-tooltip-time {
+  margin-bottom: 4px;
+  color: var(--bp-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bp-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bp-tooltip-row b {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bp-table-wrap {
+  overflow: auto;
+}
+.bp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.bp-table th,
+.bp-table td {
+  padding: 5px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--bp-grid);
+  white-space: nowrap;
+}
+.bp-table th {
+  position: sticky;
+  top: 0;
+  font-weight: 500;
+  color: var(--bp-text-2);
+  background: var(--bp-surface);
+}
+.bp-table th:first-child,
+.bp-table td:first-child {
+  text-align: left;
+}
+
+/* ---------- Alarm list ---------- */
+.bp-alarms {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--bp-text);
+  font-family: var(--bp-font);
+  font-size: 13px;
+}
+.bp-alarm {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+.bp-alarm + .bp-alarm {
+  border-top: 1px solid var(--bp-grid);
+}
+.bp-alarm-text {
+  min-width: 0;
+}
+.bp-alarm-label {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-alarm-detail,
+.bp-alarm-age {
+  font-size: 12px;
+  color: var(--bp-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bp-alarms-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--bp-text-2);
+}
+
+/* ---------- Connection badge ---------- */
+.bp-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: var(--bp-font);
+  font-size: 12px;
+  color: var(--bp-text);
+  border: 1px solid var(--bp-border);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-meter-fill {
+    transition: none;
+  }
+}

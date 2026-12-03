@@ -1,0 +1,39 @@
+appId: ai.bullet.desktop
+productName: Bullet AI
+copyright: Copyright © Bullet AI
+# Dependencies are hoisted to the workspace root, so the version cannot be read from this folder.
+electronVersion: 45.5.0
+
+directories:
+  output: release
+
+files:
+  - out/**
+  - package.json
+
+# The preview server (Vite) and the libraries generated apps import are read
+# straight from node_modules by native tooling, which cannot see inside an
+# asar archive — so the app ships as plain files.
+asar: false
+
+extraResources:
+  - from: ../../packages/plant-sdk
+    to: sdk
+    filter:
+      - package.json
+      - AGENT_GUIDE.md
+      - src/**
+  - from: ../../packages/templates
+    to: templates
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  artifactName: BulletAI-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Bullet AI
