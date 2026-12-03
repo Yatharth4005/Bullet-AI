@@ -8,7 +8,7 @@
 
 /*
  * Bullet AI desktop — shadcn/ui theme on Tailwind v4.
- * IDE layout in cool greys with one brand blue. The app stays quiet so the
+ * IDE layout in control-room graphite with one signal orange. The app stays quiet so the
  * dashboard in the preview is the brightest thing on screen.
  *
  * Tokens follow shadcn/ui naming (background, card, primary, muted, border…),
@@ -18,48 +18,51 @@
 :root {
   color-scheme: dark;
 
-  /* IDE greys (cool, slightly blue) with one brand blue, shared with the website.
-     Panels are separated by hairlines, not shadows. */
-  --c-sidebar: #212226;
-  --c-background: #17181b;
-  --c-card: #1b1c20;
-  --c-popover: #2a2b31;
-  --c-secondary: #2c2d33;
-  --c-muted: #26272c;
-  --c-accent: #2d2e34;
-  --c-border: #313238;
-  --c-input: #40414a;
-  --c-foreground: #e3e4e8;
-  --c-muted-foreground: #9194a0;
-  --c-selection: #2f4a8f;
-  --brand: #5b7cfa;
-  --brand-ink: #ffffff;
-  --c-destructive: #f0776b;
-  --c-ok: #4fc483;
-  --c-warn: #e2b340;
+  /* Control-room graphite: one steel hue, stepped only in lightness. Chrome
+     (title bar, sidebars, status bar) shares the panel tone; wells where you
+     type or read code sit darker; popovers sit lighter. Edges are translucent
+     hairlines. Signal orange is the single accent and is kept scarce, so
+     alarm and status colours in the previewed dashboard stay the loudest. */
+  --c-sidebar: #16181b;
+  --c-background: #0f1113;
+  --c-card: #16181b;
+  --c-popover: #22262b;
+  --c-secondary: #23272c;
+  --c-muted: #1c1f23;
+  --c-accent: #24282d;
+  --c-border: rgb(255 255 255 / 0.08);
+  --c-input: rgb(255 255 255 / 0.15);
+  --c-foreground: #e7e9eb;
+  --c-muted-foreground: #878d95;
+  --c-selection: #272c32;
+  --brand: #f4743b;
+  --brand-ink: #1b0e06;
+  --c-destructive: #ef6a6a;
+  --c-ok: #4cc38a;
+  --c-warn: #e5b23a;
 
   /* Aliases for the class-based panes. */
   --bg: var(--c-sidebar);
   --bg-sunken: var(--c-background);
   --panel: var(--c-card);
   --panel-2: var(--c-secondary);
-  --hover: #33343b;
+  --hover: #2a2f35;
   --line: var(--c-border);
   --line-strong: var(--c-input);
   --ink: var(--c-foreground);
-  --ink-2: #bfc1c9;
+  --ink-2: #b6bbc1;
   --ink-3: var(--c-muted-foreground);
   --brass: var(--brand);
   --brass-ink: var(--brand-ink);
-  --brass-strong: #7a95fb;
-  --brass-wash: rgb(91 124 250 / 0.12);
+  --brass-strong: #ff8a55;
+  --brass-wash: rgb(244 116 59 / 0.12);
   --danger: var(--c-destructive);
   --ok: var(--c-ok);
   --warn: var(--c-warn);
   --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', 'Cascadia Code', Consolas, monospace;
   --titlebar: 40px;
-  --radius: 6px;
+  --radius: 5px;
 }
 
 @theme inline {
@@ -131,26 +134,26 @@
     overflow: hidden;
   }
   ::selection {
-    background: rgb(91 124 250 / 0.35);
+    background: rgb(244 116 59 / 0.3);
   }
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: #3a3a3d;
+    background: rgb(255 255 255 / 0.14);
     border: 3px solid transparent;
     border-radius: 8px;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #4a4a4e;
+    background-color: rgb(255 255 255 / 0.22);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
   }
   :focus-visible {
-    outline: 2px solid rgb(91 124 250 / 0.7);
+    outline: 2px solid rgb(244 116 59 / 0.75);
     outline-offset: 2px;
   }
 }
@@ -792,7 +795,7 @@ dialog.dialog::backdrop {
   box-shadow: none;
 }
 .stage {
-  background: var(--c-card);
+  background: var(--c-background);
 }
 .stage-bar {
   height: 36px;
@@ -818,4 +821,10 @@ dialog.dialog[open] {
 dialog.dialog::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
+}
+
+/* CodeMirror injects its theme unlayered, so the editor well is set unlayered too. */
+.editor .cm-editor,
+.editor .cm-gutters {
+  background: var(--bg-sunken) !important;
 }

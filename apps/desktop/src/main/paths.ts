@@ -10,8 +10,44 @@ export function workspaceRoot(): string {
   return process.env.BULLET_WORKSPACE || path.join(app.getPath('home'), 'BulletAI')
 }
 
-export function projectsDir(): string {
+/** Folder name of the signed-in account, or null when signed out. */
+let accountKey: string | null = null
+
+/** The shared folder used before accounts existed, and by the test harness. */
+function legacyProjectsDir(): string {
   return path.join(workspaceRoot(), 'projects')
+}
+
+/**
+ * Each account keeps its projects in `users/<account id>/projects`. Every project
+ * still sits under the workspace root, so the shared `node_modules` link there
+ * resolves for all of them.
+ */
+export function projectsDir(): string {
+  if (accountKey) return path.join(workspaceRoot(), 'users', accountKey, 'projects')
+  if (process.env.BULLET_SMOKE) return legacyProjectsDir()
+  throw new Error('Sign in to see your projects.')
+}
+
+/**
+ * Switches the workspace to an account (or to none on sign-out). The first account
+ * to sign in on this PC takes over any projects made before sign-in existed.
+ */
+export async function setWorkspaceUser(id: string | null): Promise<void> {
+  if (id !== null && !/^[A-Za-z0-9-]{1,64}$/.test(id)) throw new Error('Invalid account id.')
+  accountKey = id
+  if (!id) return
+  const dir = projectsDir()
+  await fs.mkdir(dir, { recursive: true })
+  const accounts = await fs.readdir(path.join(workspaceRoot(), 'users')).catch(() => [] as string[])
+  if (accounts.length !== 1) return
+  const legacy = await fs.readdir(legacyProjectsDir(), { withFileTypes: true }).catch(() => [])
+  for (const entry of legacy) {
+    if (!entry.isDirectory()) continue
+    const target = path.join(dir, entry.name)
+    if (await fs.stat(target).catch(() => null)) continue
+    await fs.rename(path.join(legacyProjectsDir(), entry.name), target).catch(() => {})
+  }
 }
 
 export function projectDir(id: string): string {
@@ -47,7 +83,8 @@ export function runtimeNodeModules(): string {
  * with the app — so nothing is ever installed per project.
  */
 export async function ensureWorkspace(): Promise<void> {
-  await fs.mkdir(projectsDir(), { recursive: true })
+  await fs.mkdir(workspaceRoot(), { recursive: true })
+  if (process.env.BULLET_SMOKE) await fs.mkdir(legacyProjectsDir(), { recursive: true })
   const link = path.join(workspaceRoot(), 'node_modules')
   const target = runtimeNodeModules()
   const current = await fs.realpath(link).catch(() => null)

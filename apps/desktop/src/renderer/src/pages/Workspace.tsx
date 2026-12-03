@@ -100,7 +100,7 @@ function EditorTabs() {
             onClick={() => setTab(t.id)}
             className={cn(
               'relative flex items-center gap-2 border-r border-border px-4 text-[12.5px] text-muted-foreground hover:text-foreground',
-              tab === t.id && 'bg-card text-foreground after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:bg-primary',
+              tab === t.id && 'bg-background text-foreground after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:bg-primary',
             )}
           >
             {t.icon}

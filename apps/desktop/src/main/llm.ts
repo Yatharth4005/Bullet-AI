@@ -12,9 +12,12 @@ export interface ToolCall {
   extra_content?: unknown
 }
 
+/** Parts of a user message: text, and images as data URLs (OpenAI-compatible vision input). */
+export type UserContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+
 export type ChatMessageParam =
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string }
+  | { role: 'user'; content: string | UserContentPart[] }
   | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] }
   | { role: 'tool'; tool_call_id: string; content: string }
 

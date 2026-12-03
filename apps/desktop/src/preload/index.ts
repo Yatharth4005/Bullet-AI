@@ -7,6 +7,7 @@ const call =
     ipcRenderer.invoke(channel, ...args)
 
 const api = {
+  auth: { session: call('auth.session'), signIn: call('auth.signIn'), cancel: call('auth.cancel'), signOut: call('auth.signOut') },
   templates: { list: call('templates.list') },
   projects: {
     list: call('projects.list'),

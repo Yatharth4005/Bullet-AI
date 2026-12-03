@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, LoaderCircle, Radio, Search, Settings as SettingsIcon, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { AccountMenu } from './components/AccountMenu.tsx'
 import { StatusBar } from './components/Chrome.tsx'
 import { CommandPalette } from './components/CommandPalette.tsx'
 import { Logo } from './components/Logo.tsx'
@@ -10,6 +11,7 @@ import { Kbd } from './components/ui/kbd.tsx'
 import { Tooltip, TooltipProvider } from './components/ui/tooltip.tsx'
 import { modKey } from './lib/utils.ts'
 import { Home } from './pages/Home.tsx'
+import { SignIn } from './pages/SignIn.tsx'
 import { Workspace } from './pages/Workspace.tsx'
 import { useStore, type Tab } from './store.ts'
 import { useUi } from './ui.ts'
@@ -125,6 +127,9 @@ function TitleBar({ onSearch }: { onSearch(): void }) {
           </Button>
         </Tooltip>
       )}
+      <div className="ml-1.5">
+        <AccountMenu />
+      </div>
     </header>
   )
 }
@@ -180,6 +185,9 @@ export function App() {
   const notice = useStore((s) => s.notice)
   const setNotice = useStore((s) => s.setNotice)
   const init = useStore((s) => s.init)
+  const session = useStore((s) => s.session)
+  const loadSession = useStore((s) => s.loadSession)
+  const userId = session?.user?.id ?? null
   const [failed, setFailed] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
   // The desktop bridge only exists inside the Bullet AI window. Opened in an
@@ -187,9 +195,15 @@ export function App() {
   const inDesktopApp = typeof window.bullet !== 'undefined'
 
   useEffect(() => {
-    if (!inDesktopApp) return
+    if (inDesktopApp) void loadSession()
+  }, [loadSession, inDesktopApp])
+
+  // Load the signed-in account's projects; runs again after switching accounts.
+  useEffect(() => {
+    if (!inDesktopApp || !userId) return
+    setFailed(null)
     init().catch((err: unknown) => setFailed(err instanceof Error ? err.message : String(err)))
-  }, [init, inDesktopApp])
+  }, [init, inDesktopApp, userId])
 
   const [toggle] = useState(() => () => setPalette((p) => !p))
   useShortcuts(toggle)
@@ -211,6 +225,18 @@ export function App() {
             </p>
           </div>
         </Splash>
+      </div>
+    )
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="flex h-full flex-col">
+        <header className="drag flex h-[var(--titlebar)] flex-none items-center gap-2 border-b border-border bg-sidebar pl-4 text-[13px] font-semibold select-none">
+          <Logo size={18} />
+          Bullet AI
+        </header>
+        {session ? <SignIn /> : <Splash>Starting</Splash>}
       </div>
     )
   }

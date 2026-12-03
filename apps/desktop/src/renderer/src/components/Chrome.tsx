@@ -19,7 +19,7 @@ function ActivityButton({ label, shortcut, active, onClick, children }: { label:
         onClick={onClick}
         className={cn(
           'relative flex size-10 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-[18px]',
-          active && 'bg-accent text-primary hover:text-primary',
+          active && 'bg-accent text-foreground',
         )}
       >
         {children}

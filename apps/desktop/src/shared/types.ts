@@ -130,8 +130,22 @@ export interface FileEntry {
 
 export type ToolStatus = 'running' | 'done' | 'error'
 
+/**
+ * A file attached to a chat message. Images reach the model as pictures; text
+ * files (CSV, JSON, logs, code) are placed in the message as text.
+ */
+export interface ChatAttachment {
+  name: string
+  kind: 'image' | 'text'
+  /** image/png, image/jpeg, image/webp for images; a best guess for text. */
+  mime: string
+  /** Base64 without a data: prefix for images; the file's contents for text. */
+  data: string
+}
+
 export type ChatBlock =
   | { type: 'text'; text: string }
+  | { type: 'attachment'; name: string; kind: 'image' | 'text' }
   | { type: 'tool'; id: string; name: string; label: string; status: ToolStatus }
 
 export interface ChatMessage {
@@ -270,7 +284,33 @@ export function providerInfo(id: string | undefined): ProviderInfo {
 
 // ---------- IPC surface exposed to the renderer as `window.bullet` ----------
 
+export type AuthProvider = 'github' | 'google'
+
+export interface AuthUser {
+  id: string
+  provider: AuthProvider
+  name: string
+  email: string | null
+  login: string | null
+}
+
+export interface AuthSession {
+  user: AuthUser | null
+  /** Base URL of the sign-in server, empty when the build has none. */
+  server: string
+  /** True when the server could not be reached and the saved account is in use. */
+  offline?: boolean
+  /** Why the user was signed out, if they were. */
+  message?: string
+}
+
 export interface BulletApi {
+  auth: {
+    session(): Promise<AuthSession>
+    signIn(provider: AuthProvider): Promise<AuthSession>
+    cancel(): Promise<void>
+    signOut(): Promise<AuthSession>
+  }
   templates: {
     list(): Promise<TemplateInfo[]>
   }
@@ -289,7 +329,7 @@ export interface BulletApi {
     write(id: string, path: string, content: string): Promise<void>
   }
   agent: {
-    send(id: string, text: string): Promise<void>
+    send(id: string, text: string, attachments?: ChatAttachment[]): Promise<void>
     stop(id: string): Promise<void>
     clear(id: string): Promise<void>
     onEvent(listener: (event: AgentEvent) => void): () => void

@@ -6,6 +6,7 @@ import {
   type ProviderId,
   type AgentEvent,
   type DataSnapshot,
+  type ChatAttachment,
   type OpenProject,
   type ProjectManifest,
   type PublishInfo,
@@ -191,10 +192,10 @@ export async function checkProject(id: string) {
 
 // ---- agent ----
 
-export async function sendToAgent(id: string, text: string): Promise<void> {
+export async function sendToAgent(id: string, text: string, attachments: ChatAttachment[] = []): Promise<void> {
   const rt = await getRuntime(id)
   // Runs for the length of the turn; progress reaches the UI as events.
-  void rt.agent.send(text)
+  void rt.agent.send(text, attachments)
 }
 
 export async function stopAgent(id: string): Promise<void> {

@@ -27,10 +27,10 @@ function createWindow(): BrowserWindow {
     minWidth: 1080,
     minHeight: 680,
     show: false,
-    backgroundColor: '#212226',
+    backgroundColor: '#16181b',
     title: 'Bullet AI',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#212226', symbolColor: '#9194a0', height: 40 },
+    titleBarOverlay: { color: '#16181b', symbolColor: '#878d95', height: 40 },
     webPreferences: {
       preload: path.join(here, '../preload/index.cjs'),
       contextIsolation: true,

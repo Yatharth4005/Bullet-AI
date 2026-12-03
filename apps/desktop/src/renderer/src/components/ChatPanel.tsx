@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowUp, Check, ChevronRight, Eraser, KeyRound, LoaderCircle, Square, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowUp, Check, ChevronRight, Eraser, FileText, ImageIcon, KeyRound, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
 import Markdown from 'react-markdown'
 import { providerInfo, type ChatBlock, type ChatMessage } from '../../../shared/types.ts'
+import { ACCEPT, MAX_ATTACHMENTS, readAttachment, type PendingAttachment } from '../lib/attachments.ts'
 import { cn } from '../lib/utils.ts'
 import { useStore } from '../store.ts'
 import { Button } from './ui/button.tsx'
@@ -35,7 +36,7 @@ function groupBlocks(blocks: ChatBlock[]): (TextBlock | ToolBlock[])[] {
     if (b.type === 'tool') {
       if (Array.isArray(last)) last.push(b)
       else out.push([b])
-    } else if (b.text.trim()) {
+    } else if (b.type === 'text' && b.text.trim()) {
       out.push(b)
     }
   }
@@ -112,6 +113,59 @@ function AssistantMessage({ message, live }: { message: ChatMessage; live: boole
   )
 }
 
+type AttachmentBlock = Extract<ChatBlock, { type: 'attachment' }>
+
+/** Files sent with a message, shown above its text. */
+function SentAttachments({ blocks }: { blocks: AttachmentBlock[] }) {
+  if (blocks.length === 0) return null
+  return (
+    <div className="mb-1.5 flex flex-wrap justify-end gap-1">
+      {blocks.map((b, i) => (
+        <span key={i} className="flex h-6 max-w-[200px] items-center gap-1.5 rounded-[4px] border border-border bg-background px-2 text-[11.5px] text-muted-foreground">
+          {b.kind === 'image' ? <ImageIcon className="size-3 flex-none" /> : <FileText className="size-3 flex-none" />}
+          <span className="truncate">{b.name}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Attachments waiting in the composer. */
+function PendingChips({ items, onRemove }: { items: PendingAttachment[]; onRemove(id: string): void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 px-2 pt-2">
+      {items.map((a) =>
+        a.kind === 'image' ? (
+          <div key={a.id} className="group relative size-14 overflow-hidden rounded-[4px] border border-input bg-muted" title={a.name}>
+            <img src={a.preview} alt={a.name} className="size-full object-cover" />
+            <button
+              type="button"
+              onClick={() => onRemove(a.id)}
+              aria-label={`Remove ${a.name}`}
+              className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-[3px] bg-black/70 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        ) : (
+          <div key={a.id} className="flex h-8 max-w-[200px] items-center gap-1.5 rounded-[4px] border border-input bg-muted pr-1 pl-2 text-[12px]" title={a.name}>
+            <FileText className="size-3.5 flex-none text-muted-foreground" />
+            <span className="truncate">{a.name}</span>
+            <button
+              type="button"
+              onClick={() => onRemove(a.id)}
+              aria-label={`Remove ${a.name}`}
+              className="flex size-5 flex-none items-center justify-center rounded-[3px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        ),
+      )}
+    </div>
+  )
+}
+
 export function ChatPanel() {
   const chat = useStore((s) => s.chat)
   const busy = useStore((s) => s.busy)
@@ -124,6 +178,10 @@ export function ChatPanel() {
   const starters = hasData ? PLANT_STARTERS : APP_STARTERS
   const openSettings = useStore((s) => s.openSettings)
   const [draft, setDraft] = useState('')
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([])
+  const [attachError, setAttachError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const pinned = useRef(true)
@@ -141,11 +199,44 @@ export function ChatPanel() {
     el.style.height = `${Math.min(180, el.scrollHeight)}px`
   }, [draft])
 
-  const submit = (text = draft) => {
-    if (!text.trim() || busy) return
+  const addFiles = async (files: File[], pasted = false) => {
+    if (files.length === 0) return
+    setAttachError(null)
+    const room = MAX_ATTACHMENTS - attachments.length
+    if (room <= 0) {
+      setAttachError(`Attach at most ${MAX_ATTACHMENTS} files to one message.`)
+      return
+    }
+    const results = await Promise.allSettled(files.slice(0, room).map((f) => readAttachment(f, pasted)))
+    const added = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (added.length) setAttachments((prev) => [...prev, ...added].slice(0, MAX_ATTACHMENTS))
+    if (failed) setAttachError(failed.reason instanceof Error ? failed.reason.message : String(failed.reason))
+    else if (files.length > room) setAttachError(`Only ${MAX_ATTACHMENTS} files can go with one message.`)
+    inputRef.current?.focus()
+  }
+
+  // Ctrl+V with an image (a snipped screenshot, a copied picture) attaches it; plain text pastes as usual.
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = [...e.clipboardData.files]
+    if (files.length === 0) return
+    e.preventDefault()
+    void addFiles(files, true)
+  }
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setDragging(false)
+    void addFiles([...e.dataTransfer.files])
+  }
+
+  const submit = (text = draft, files = attachments) => {
+    if ((!text.trim() && files.length === 0) || busy) return
     pinned.current = true
     setDraft('')
-    void send(text)
+    setAttachments([])
+    setAttachError(null)
+    void send(text, files)
   }
 
   return (
@@ -167,7 +258,7 @@ export function ChatPanel() {
                 <li key={s}>
                   <button
                     disabled={busy}
-                    onClick={() => submit(s)}
+                    onClick={() => submit(s, [])}
                     className="w-full border-b border-border py-2 text-left text-[13px] text-ink-2 transition-colors hover:text-foreground disabled:opacity-50"
                   >
                     {s}
@@ -179,10 +270,13 @@ export function ChatPanel() {
         ) : (
           chat.map((m, i) =>
             m.role === 'user' ? (
-              <div key={m.id} className="mb-5 flex justify-end">
-                <div className="max-w-[88%] rounded-[6px] bg-secondary px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-                  {m.blocks.map((b) => (b.type === 'text' ? b.text : '')).join('')}
-                </div>
+              <div key={m.id} className="mb-5 flex flex-col items-end">
+                <SentAttachments blocks={m.blocks.filter((b): b is AttachmentBlock => b.type === 'attachment')} />
+                {m.blocks.some((b) => b.type === 'text') && (
+                  <div className="max-w-[88%] rounded-[6px] bg-secondary px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {m.blocks.map((b) => (b.type === 'text' ? b.text : '')).join('')}
+                  </div>
+                )}
               </div>
             ) : (
               <AssistantMessage key={m.id} message={m} live={busy && i === chat.length - 1} />
@@ -201,14 +295,27 @@ export function ChatPanel() {
         </div>
       )}
 
-      <div className="m-3 mt-2 rounded-[6px] border border-input bg-background focus-within:border-primary">
+      <div
+        className={cn('m-3 mt-2 rounded-[6px] border border-input bg-background focus-within:border-primary', dragging && 'border-dashed border-primary')}
+        onDragOver={(e) => {
+          if (![...e.dataTransfer.types].includes('Files')) return
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+        }}
+        onDrop={onDrop}
+      >
+        {attachments.length > 0 && <PendingChips items={attachments} onRemove={(id) => setAttachments((prev) => prev.filter((a) => a.id !== id))} />}
         <textarea
           ref={inputRef}
           rows={1}
           value={draft}
-          placeholder={busy ? 'Bullet is working…' : 'Describe a change…'}
+          placeholder={busy ? 'Bullet is working…' : attachments.length ? 'Say what to do with the attachment…' : 'Describe a change, or paste a screenshot…'}
           aria-label="Message"
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={onPaste}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
@@ -218,24 +325,53 @@ export function ChatPanel() {
           className="block max-h-[180px] w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-relaxed outline-none placeholder:text-muted-foreground/70"
         />
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
-          <Tooltip label="Start a new conversation. Your project files are kept." side="top">
-            <Button variant="ghost" size="sm" disabled={busy || chat.length === 0} onClick={() => void clearChat()}>
-              <Eraser />
-              New chat
-            </Button>
-          </Tooltip>
+          <div className="flex items-center gap-0.5">
+            <Tooltip label="Attach images or files. You can also paste a screenshot with Ctrl+V." side="top">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={busy || attachments.length >= MAX_ATTACHMENTS}
+                onClick={() => fileRef.current?.click()}
+                aria-label="Attach images or files"
+              >
+                <Paperclip />
+              </Button>
+            </Tooltip>
+            <Tooltip label="Start a new conversation. Your project files are kept." side="top">
+              <Button variant="ghost" size="sm" disabled={busy || chat.length === 0} onClick={() => void clearChat()}>
+                <Eraser />
+                New chat
+              </Button>
+            </Tooltip>
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            accept={ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              void addFiles([...(e.target.files ?? [])])
+              e.target.value = ''
+            }}
+          />
           {busy ? (
             <Button size="sm" variant="secondary" onClick={() => void stop()}>
               <Square className="size-2.5 fill-current" />
               Stop
             </Button>
           ) : (
-            <Button size="icon-sm" disabled={!draft.trim()} onClick={() => submit()} aria-label="Send">
+            <Button size="icon-sm" disabled={!draft.trim() && attachments.length === 0} onClick={() => submit()} aria-label="Send">
               <ArrowUp className="size-4" />
             </Button>
           )}
         </div>
       </div>
+      {attachError && (
+        <p className="mx-3 -mt-1.5 mb-2 text-[12px] text-destructive" role="alert">
+          {attachError}
+        </p>
+      )}
     </aside>
   )
 }

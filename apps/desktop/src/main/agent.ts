@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import type { AgentErrorKind, AgentEvent, ChatBlock, ChatMessage } from '../shared/types.ts'
+import type { AgentErrorKind, AgentEvent, ChatAttachment, ChatBlock, ChatMessage } from '../shared/types.ts'
+import { DEFAULT_ATTACHMENT_PROMPT, userContent, withoutImages } from './attachments.ts'
 import { runTool, toolDefinitions, toolLabel, type ToolContext } from './agentTools.ts'
 import { LlmApiError, LlmConnectionError, type ChatMessageParam, type Completion, type LlmClient, type ToolCall } from './llm.ts'
 
@@ -89,20 +90,25 @@ export class AgentSession {
     this.abort?.abort()
   }
 
-  async send(text: string): Promise<void> {
-    const prompt = text.trim()
+  async send(text: string, attachments: ChatAttachment[] = []): Promise<void> {
+    const typed = text.trim()
+    const prompt = typed || (attachments.length ? DEFAULT_ATTACHMENT_PROMPT : '')
     if (!prompt || this.busy) return
     this.busy = true
     const abort = new AbortController()
     this.abort = abort
     const { projectId, emit } = this.deps
 
-    const user: ChatMessage = { id: randomUUID(), role: 'user', blocks: [{ type: 'text', text: prompt }] }
+    const blocks: ChatBlock[] = attachments.map((a) => ({ type: 'attachment', name: a.name, kind: a.kind }))
+    if (typed) blocks.push({ type: 'text', text: typed })
+    const user: ChatMessage = { id: randomUUID(), role: 'user', blocks }
     const assistant: ChatMessage = { id: randomUUID(), role: 'assistant', blocks: [] }
     this.transcript.push(user, assistant)
     emit({ type: 'message', projectId, message: user })
     emit({ type: 'message', projectId, message: assistant })
-    this.messages.push({ role: 'user', content: prompt })
+    // Earlier images become a short note; only this message carries its pictures.
+    for (const m of this.messages) if (m.role === 'user' && typeof m.content !== 'string') m.content = withoutImages(m.content)
+    this.messages.push({ role: 'user', content: userContent(prompt, attachments) })
 
     try {
       this.deps.onTurnStart()

@@ -1,138 +1,98 @@
-import {
-  Activity,
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Code2,
-  Database,
-  Download,
-  FileCode2,
-  Globe,
-  KeyRound,
-  Lock,
-  MonitorUp,
-  PlayCircle,
-  PlugZap,
-  Radio,
-  ServerOff,
-  ShieldCheck,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowDown, Check, Download, Minus, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 const DOWNLOAD_URL = import.meta.env.VITE_DOWNLOAD_URL_WIN as string | undefined
 const VERSION = import.meta.env.VITE_APP_VERSION as string | undefined
 
-function Logo({ size = 22, mono = false }: { size?: number; mono?: boolean }) {
+function Logo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="block">
-      <path d="M3 6.5h9.5a5.5 5.5 0 0 1 0 11H3z" fill={mono ? '#fff' : 'var(--brand)'} />
-      <path d="M3 6.5h4v11H3z" fill={mono ? '#c7d2ff' : '#0b1640'} opacity={mono ? 0.6 : 0.3} />
-      <path d="M19.5 12h2" stroke={mono ? '#fff' : 'var(--brand)'} strokeWidth="2" strokeLinecap="round" />
+      <path d="M3 6.5h9.5a5.5 5.5 0 0 1 0 11H3z" fill="var(--signal)" />
+      <path d="M3 6.5h4v11H3z" fill="#1b0e06" opacity="0.3" />
+      <path d="M19.5 12h2" stroke="var(--signal)" strokeWidth="2" strokeLinecap="round" />
     </svg>
   )
 }
 
 function DownloadButton({ className = '' }: { className?: string }) {
-  const cls = `inline-flex h-11 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_6px_16px_-6px_rgb(70_100_240/0.6)] bg-gradient-to-b from-[#6b8bfb] to-[#4d6ef5] ${className}`
   if (!DOWNLOAD_URL) {
     return (
-      <span className={`${cls} cursor-default opacity-80`} aria-disabled="true">
-        <Download size={17} />
+      <span className={`btn btn-off ${className}`} aria-disabled="true">
         Windows installer coming soon
       </span>
     )
   }
   return (
-    <a className={`${cls} hover:from-[#7896fb] hover:to-[#5a79f6]`} href={DOWNLOAD_URL}>
-      <Download size={17} />
+    <a className={`btn btn-ink ${className}`} href={DOWNLOAD_URL}>
+      <Download size={17} strokeWidth={1.75} />
       Download for Windows
     </a>
   )
 }
 
-function Eyebrow({ children }: { children: ReactNode }) {
-  return <div className="text-[13px] font-semibold tracking-[0.08em] text-brand uppercase">{children}</div>
-}
-
-function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: ReactNode; sub?: string }) {
-  return (
-    <div className="mx-auto max-w-[720px] text-center">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="mt-3 text-[40px] leading-[1.1] font-semibold tracking-[-0.02em] text-balance text-ink max-md:text-[30px]">{title}</h2>
-      {sub && <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-pretty text-ink-2">{sub}</p>}
-    </div>
-  )
-}
-
 function Shot({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
   const [missing, setMissing] = useState(false)
-  if (missing) return <div className={`aspect-[16/10] bg-[#1b1c20] ${className}`} role="img" aria-label={alt} />
+  if (missing) return <div className={`aspect-[16/10] bg-panel ${className}`} role="img" aria-label={alt} />
   return <img className={`block w-full ${className}`} src={src} alt={alt} loading="lazy" onError={() => setMissing(true)} />
 }
 
-/** Small floating UI fragments around the hero, drawn from what the app really shows. */
-function HeroLeft() {
+/** Section laid out like a drawing sheet: heading in the left margin, content on the right. */
+function Section({ id, title, lead, children }: { id?: string; title: string; lead?: string; children: ReactNode }) {
   return (
-      <div className="pointer-events-none hidden self-end pb-2 xl:block" aria-hidden>
-        <div className="rounded-[12px] border border-line bg-white p-3 shadow-[0_8px_24px_-12px_rgb(30_40_90/0.18)]">
-          <div className="text-[11px] font-medium text-ink-3">You</div>
-          <div className="mt-1 text-[12.5px] leading-snug text-ink">Boiler house overview with steam pressure, drum level and alarms for both boilers</div>
+    <section id={id} className="wrap">
+      <div className="ruled grid grid-cols-12 gap-x-8 gap-y-8 pt-8 pb-28 max-lg:pb-20">
+        <div className="col-span-4 max-lg:col-span-12">
+          <h2 className="max-w-[16ch] text-[34px] leading-[1.08] font-semibold tracking-[-0.015em] max-md:text-[28px]">{title}</h2>
+          {lead && <p className="mt-4 max-w-[38ch] text-[16px] text-ink-2">{lead}</p>}
         </div>
-        <div className="mt-2 ml-6 flex flex-col gap-1 rounded-[12px] border border-line bg-white/80 p-3 font-mono text-[11px] text-ink-2">
-          <span className="flex items-center gap-1.5"><Check size={12} className="text-[#22a06b]" /> Read src/App.tsx</span>
-          <span className="flex items-center gap-1.5"><Check size={12} className="text-[#22a06b]" /> Added 6 simulated tags</span>
-          <span className="flex items-center gap-1.5"><Check size={12} className="text-[#22a06b]" /> Checked the app</span>
-        </div>
+        <div className="col-span-8 max-lg:col-span-12">{children}</div>
       </div>
+    </section>
   )
 }
 
-function HeroRight() {
-  return (
-      <div className="pointer-events-none hidden self-center xl:block" aria-hidden>
-        <div className="rounded-[12px] border border-line bg-white p-3 shadow-[0_8px_24px_-12px_rgb(30_40_90/0.18)]">
-          <div className="flex items-center justify-between text-[11px] text-ink-3">
-            <span className="font-mono">boiler1.steam_pressure</span>
-            <span className="size-1.5 rounded-full bg-[#22a06b]" />
-          </div>
-          <div className="mt-1 text-[22px] font-semibold text-ink tabular-nums">
-            10.4 <span className="text-[13px] font-normal text-ink-3">bar</span>
-          </div>
-          <svg viewBox="0 0 200 36" className="mt-1 h-9 w-full">
-            <polyline fill="none" stroke="var(--brand)" strokeWidth="1.6" points="0,24 15,20 30,22 45,14 60,18 75,12 90,16 105,10 120,15 135,9 150,13 165,8 180,12 200,7" />
-          </svg>
-        </div>
-        <div className="mt-2 mr-8 flex items-center gap-2 rounded-[10px] border border-line bg-white/80 px-3 py-2 text-[12px] text-ink">
-          <span className="flex size-4 items-center justify-center rounded-full bg-[#fde7e4] text-[10px] font-bold text-[#d9443a]">!</span>
-          Drum level low, Boiler 2
-        </div>
-      </div>
-  )
-}
+/** Where each callout balloon sits on the workspace screenshot, in percent. */
+const CALLOUTS = [
+  { n: 1, left: '27%', top: '8.4%', title: 'Builder', body: 'Say what the screen should show, in your own words.' },
+  { n: 2, left: '52.5%', top: '19.6%', title: 'Live preview', body: 'The dashboard runs on live or simulated tags while it is built.' },
+  { n: 3, left: '80%', top: '2.8%', title: 'Publish', body: 'One click serves the screen to your plant network.' },
+]
 
-const FACTS: { icon: LucideIcon; value: string; label: string }[] = [
-  { icon: PlugZap, value: 'MQTT + HTTP', label: 'Live data sources' },
-  { icon: Lock, value: 'Read-only', label: 'Never writes to the process' },
-  { icon: ServerOff, value: 'On-site', label: 'Served from your network' },
-  { icon: MonitorUp, value: 'Windows', label: 'Desktop app, 10 and 11' },
+const TITLE_BLOCK = [
+  ['Data sources', 'MQTT, HTTP JSON'],
+  ['Process access', 'Read-only'],
+  ['Runs on', 'Your PC and network'],
+  ['Platform', 'Windows 10 and 11'],
+  ['You keep', 'A React project on disk'],
 ]
 
 const STEPS = [
   {
     title: 'Describe it',
-    body: 'Type what you want to see, in your own words and with your own equipment names.',
-    sample: '"Boiler house overview with steam pressure, drum level and alarms for both boilers."',
+    body: 'Type what you want to see, with your own equipment names.',
+    label: 'You type',
+    sample: <>Boiler house overview with steam pressure, drum level and alarms for both boilers.</>,
   },
   {
     title: 'Watch it get built',
-    body: 'Bullet writes the dashboard while the live preview updates. Ask for changes the way you would ask a colleague.',
-    sample: '"Move the alarms to the top and raise the drum level limit to 65%."',
+    body: 'Bullet writes the dashboard while the preview updates. Ask for changes the way you would ask a colleague.',
+    label: 'Bullet reports',
+    sample: (
+      <span className="flex flex-col gap-1">
+        {['Read src/App.tsx', 'Added 6 simulated tags', 'Checked the app'].map((l) => (
+          <span key={l} className="flex items-center gap-2">
+            <Check size={13} strokeWidth={2} className="flex-none text-ink-3" />
+            {l}
+          </span>
+        ))}
+      </span>
+    ),
   },
   {
     title: 'Put it on the wall',
-    body: 'One click publishes the screen to your plant network. Open the address on any screen.',
-    sample: 'http://engineering-pc:4300',
+    body: 'Publish, then open the address on any screen on the plant network.',
+    label: 'Anyone on the network opens',
+    sample: <>http://engineering-pc:4300</>,
   },
 ]
 
@@ -142,347 +102,320 @@ const TEMPLATES = [
   { id: 'energy', name: 'Energy monitor', body: 'Site demand against the contract limit and consumption by area.' },
 ]
 
-const FAQ: { icon: LucideIcon; q: string; a: string }[] = [
+const REQUIREMENTS = [
+  ['System', 'Windows 10 or 11, 64-bit'],
+  ['To build', 'Internet access. No API key needed.'],
+  ['To view', 'Any modern browser on the plant network'],
+  ['Own AI key', 'Optional: Gemini, Groq, OpenRouter or xAI, added in Settings'],
+]
+
+const FAQ = [
   {
-    icon: ShieldCheck,
     q: 'Can a dashboard change anything in my process?',
     a: 'No. Bullet reads values. It has no way to write a setpoint or start a motor, so a dashboard can never change what your process is doing.',
   },
   {
-    icon: ServerOff,
     q: 'Where do the dashboards run?',
     a: 'Dashboards are built, stored and served from your own computer. Plant data is not uploaded anywhere to be displayed, and published screens are reached over your plant network.',
   },
   {
-    icon: Database,
     q: 'Which data sources can I connect?',
     a: 'An MQTT broker or any HTTP endpoint that returns JSON. A built-in simulator gives realistic signals until your network is ready. OPC UA and Modbus are next.',
   },
   {
-    icon: KeyRound,
     q: 'Do I need an AI key?',
     a: 'No. The AI builder works as soon as you open the app. If you have your own Gemini, Groq, OpenRouter or xAI key, add it in Settings to use your own quota.',
   },
   {
-    icon: Code2,
     q: 'Can I edit what Bullet builds?',
     a: 'Yes. Every project is a plain React and TypeScript app in a folder on your disk. Edit it in the app, by hand, or take it elsewhere.',
   },
 ]
 
-function FaqItem({ icon: Icon, q, a }: { icon: LucideIcon; q: string; a: string }) {
+function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-[14px] border border-line bg-[#f7f8fb]">
-      <button className="flex w-full items-center gap-4 px-6 py-5 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon size={19} className="flex-none text-ink-3" />
-        <span className="flex-1 text-[17px] font-medium text-ink">{q}</span>
-        <ChevronDown size={18} className={`flex-none text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+    <div className="border-b border-rule">
+      <button className="flex w-full items-center gap-6 py-5 text-left [div:first-child>&]:pt-0" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="flex-1 text-[18px] font-medium">{q}</span>
+        {open ? <Minus size={18} strokeWidth={1.5} className="flex-none text-ink-3" /> : <Plus size={18} strokeWidth={1.5} className="flex-none text-ink-3" />}
       </button>
-      {open && <p className="px-6 pb-5 pl-[60px] text-[15px] leading-relaxed text-ink-2">{a}</p>}
+      {open && <p className="max-w-[62ch] pb-6 text-[16px] text-ink-2">{a}</p>}
     </div>
   )
 }
 
-function IconBox({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+/** One row of the dark "for the plant" panel: the claim on the left, proof drawn as real UI on the right. */
+function SpecRow({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <div className="flex size-14 items-center justify-center rounded-[12px] border border-line bg-white text-ink-2 shadow-[0_2px_6px_-2px_rgb(30_40_90/0.1)]" title={label}>
-      <Icon size={22} />
+    <div className="grid grid-cols-12 items-center gap-x-8 gap-y-5 border-t border-panel-rule py-9 first:border-0 first:pt-0 last:pb-0">
+      <div className="col-span-5 max-lg:col-span-12">
+        <h3 className="text-[21px] leading-snug font-semibold text-panel-ink">{title}</h3>
+        <p className="mt-2 max-w-[40ch] text-[15.5px] text-panel-ink-2">{body}</p>
+      </div>
+      <div className="col-span-7 max-lg:col-span-12">{children}</div>
     </div>
   )
 }
+
+const TAGS = [
+  ['boiler1.steam_pressure', '10.4', 'bar'],
+  ['line1.rate', '119', 'units/min'],
+  ['air.header_pressure', '6.8', 'bar'],
+]
+
+const ACCESS: [string, boolean][] = [
+  ['Read values', true],
+  ['Show trends', true],
+  ['Raise alarms', true],
+  ['Write a setpoint', false],
+]
+
+const LINES: [string, string, boolean][] = [
+  ['Line 1, Filling', 'Running', true],
+  ['Line 2, Packaging', 'Running', true],
+  ['Line 3, Palletizing', 'Fault', false],
+]
 
 export function App() {
   return (
-    <div className="min-h-screen bg-page pb-6 text-ink">
-      {/* Navigation */}
-      <header className="sticky top-3 z-30 mx-auto max-w-[1180px] px-4">
-        <div className="flex h-16 items-center gap-6 rounded-[16px] border border-line bg-white/90 px-5 shadow-[0_8px_30px_-18px_rgb(30_40_90/0.35)] backdrop-blur">
-          <a className="flex items-center gap-2 text-[18px] font-semibold" href="#top">
-            <Logo size={24} />
+    <div className="min-h-screen overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-rule bg-paper">
+        <div className="wrap flex h-[60px] items-center gap-10">
+          <a className="flex items-center gap-2.5 font-display text-[17px] font-semibold [font-stretch:112%]" href="#top">
+            <Logo size={22} />
             Bullet AI
           </a>
-          <nav className="mx-auto flex gap-8 text-[15px] text-ink-2 max-md:hidden" aria-label="Sections">
+          <nav className="flex gap-7 text-[15px] text-ink-2 max-md:hidden" aria-label="Sections">
             <a className="hover:text-ink" href="#how">How it works</a>
-            <a className="hover:text-ink" href="#features">Features</a>
+            <a className="hover:text-ink" href="#plant">For the plant</a>
             <a className="hover:text-ink" href="#templates">Templates</a>
-            <a className="hover:text-ink" href="#faq">FAQ</a>
+            <a className="hover:text-ink" href="#faq">Questions</a>
           </nav>
-          <a className="inline-flex h-10 items-center rounded-[10px] bg-brand px-4 text-[14px] font-medium text-white hover:bg-[#4d6ef5] max-md:ml-auto" href="#download">
+          <a className="btn btn-ink ml-auto h-9 px-4 text-[14px]" href="#download">
             Download
           </a>
         </div>
       </header>
 
       <main id="top">
-        {/* Hero */}
-        <section className="relative mx-auto -mt-16 max-w-[1440px] overflow-hidden bg-gradient-to-b from-white via-white to-[#eef1fd] px-4 pt-40 pb-20">
-          <div className="relative mx-auto grid max-w-[1360px] gap-8 xl:grid-cols-[210px_minmax(0,1fr)_210px]">
-          <HeroLeft />
-          <div className="relative mx-auto max-w-[860px] text-center">
-            <Eyebrow>Plant dashboards from plain words</Eyebrow>
-            <h1 className="mt-5 text-[68px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance max-md:text-[44px]">
-              Describe the screen.
-              <br />
-              <span className="inline-flex items-center gap-4 max-md:gap-2">
-                <span className="inline-flex size-[72px] -rotate-6 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#7b97fc] to-[#4766f0] shadow-[0_12px_28px_-10px_rgb(70_100_240/0.7)] max-md:size-12">
-                  <Logo size={40} mono />
-                </span>
-                Watch it get built.
-              </span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-[46ch] text-[19px] leading-relaxed text-ink-2">
-              Bullet AI is a desktop app that turns a plain-language description into a live dashboard on your own plant data, and puts it on
-              the control-room wall in one click.
-            </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <DownloadButton />
-              <a className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-line bg-white px-5 text-[15px] font-medium text-ink hover:border-[#c9cdda]" href="#how">
-                See how it works
-                <PlayCircle size={17} className="text-ink-3" />
-              </a>
+        {/* Hero: the claim on the left, the real workspace on the right, annotated like a drawing. */}
+        <section className="wrap">
+          <div className="grid grid-cols-12 items-start gap-x-8 gap-y-12 pt-20 pb-16 max-lg:pt-14">
+            <div className="col-span-5 max-lg:col-span-12">
+              <h1 className="text-[58px] leading-[1.02] font-semibold tracking-[-0.02em] max-xl:text-[48px] max-md:text-[38px]">
+                Describe the screen. Watch it get built.
+              </h1>
+              <p className="mt-6 max-w-[42ch] text-[18px] text-ink-2">
+                Bullet AI is a desktop app that turns a plain-language description into a live dashboard on your own plant data, and puts it
+                on the control-room wall in one click.
+              </p>
+              <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
+                <DownloadButton />
+                <a className="link inline-flex items-center gap-2 text-[15px] font-medium" href="#how">
+                  See how it works
+                  <ArrowDown size={15} strokeWidth={1.75} />
+                </a>
+              </div>
+              <p className="tag mt-5 text-ink-3">Windows 10 and 11, 64-bit{VERSION ? `, version ${VERSION}` : ''}</p>
+
+              <ol className="mt-14 flex flex-col gap-4 border-t border-rule pt-6">
+                {CALLOUTS.map((c) => (
+                  <li key={c.n} className="flex gap-3.5">
+                    <span className="balloon mt-0.5">{c.n}</span>
+                    <p className="text-[15px] text-ink-2">
+                      <span className="font-medium text-ink">{c.title}.</span> {c.body}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <p className="mt-4 text-[13px] text-ink-3">Windows 10 and 11, 64-bit{VERSION ? `, version ${VERSION}` : ''}</p>
-          </div>
-          <HeroRight />
+
+            <div className="col-span-7 max-lg:col-span-12">
+              <figure className="relative lg:-mr-[22%]">
+                <div className="overflow-hidden rounded-[8px] border border-ink bg-panel">
+                  <Shot src="/shots/workspace.png" alt="The Bullet AI workspace: the builder on the left, the live plant dashboard on the right" />
+                </div>
+                {CALLOUTS.map((c) => (
+                  <span key={c.n} className="balloon absolute -translate-x-1/2 -translate-y-1/2 ring-2 ring-panel" style={{ left: c.left, top: c.top }} aria-hidden>
+                    {c.n}
+                  </span>
+                ))}
+              </figure>
+            </div>
           </div>
 
-          <dl className="relative mx-auto mt-20 grid max-w-[1100px] grid-cols-4 gap-6 max-lg:grid-cols-2">
-            {FACTS.map((f) => (
-              <div key={f.value} className="flex items-center gap-4">
-                <div className="flex size-12 flex-none items-center justify-center rounded-[12px] border border-line bg-white text-brand">
-                  <f.icon size={20} />
-                </div>
-                <div>
-                  <dt className="text-[22px] leading-tight font-semibold">{f.value}</dt>
-                  <dd className="text-[14px] text-ink-3">{f.label}</dd>
-                </div>
+          {/* Title block, as in the corner of an engineering drawing. */}
+          <dl className="grid grid-cols-5 border border-ink max-lg:grid-cols-2">
+            {TITLE_BLOCK.map(([k, v]) => (
+              <div
+                key={k}
+                className="border-l border-ink px-4 py-3.5 first:border-l-0 max-lg:border-t max-lg:border-l-0 max-lg:[&:nth-child(-n+2)]:border-t-0 max-lg:[&:nth-child(even)]:border-l"
+              >
+                <dt className="tag text-ink-3 uppercase">{k}</dt>
+                <dd className="mt-1 text-[15.5px] font-medium">{v}</dd>
               </div>
             ))}
           </dl>
+          <div className="h-24 max-lg:h-16" />
         </section>
 
-        {/* Sheet: product */}
-        <section className="sheet">
-          <SectionHead
-            eyebrow="The workspace"
-            title={
-              <>
-                From a sentence to a screen <span className="text-brand">on the wall</span>
-              </>
-            }
-            sub="Chat with the builder on the left, watch the live preview on the right. The code, the data sources and the build log are one click away."
-          />
-          <div className="relative mx-auto mt-14 max-w-[1080px]">
-            <div className="overflow-hidden rounded-[14px] border border-[#d7dae5] bg-[#1b1c20] shadow-[0_40px_80px_-40px_rgb(30_40_90/0.45)]">
-              <Shot src="/shots/workspace.png" alt="Bullet AI building a plant dashboard: the builder chat on the left, the live dashboard on the right" />
+        <Section id="how" title="From a sentence to a screen on the wall" lead="Three steps, and none of them needs a developer.">
+          <ol>
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="grid grid-cols-8 gap-x-8 gap-y-4 border-b border-rule py-8 first:pt-0 last:border-0 last:pb-0">
+                <div className="col-span-4 flex gap-4 max-md:col-span-8">
+                  <span className="balloon mt-1">{i + 1}</span>
+                  <div>
+                    <h3 className="text-[21px] leading-snug font-semibold">{s.title}</h3>
+                    <p className="mt-2 max-w-[36ch] text-[15.5px] text-ink-2">{s.body}</p>
+                  </div>
+                </div>
+                <div className="col-span-4 max-md:col-span-8">
+                  <div className="tag text-ink-3 uppercase">{s.label}</div>
+                  <div className="mt-2 rounded-[3px] border border-rule bg-sheet px-4 py-3.5 font-mono text-[13.5px] leading-relaxed text-ink">{s.sample}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        {/* Dark panel: the page steps into the control room. */}
+        <section id="plant" className="bg-panel">
+          <div className="wrap py-24 max-lg:py-16">
+            <h2 className="max-w-[20ch] text-[34px] leading-[1.08] font-semibold tracking-[-0.015em] text-panel-ink max-md:text-[28px]">
+              Made for the plant floor, not adapted to it
+            </h2>
+            <div className="mt-14">
+              <SpecRow
+                title="Runs on your live data"
+                body="Connect an MQTT broker or any HTTP endpoint that returns JSON and your signals show up as tags, ready to use. OPC UA and Modbus are next."
+              >
+                <table className="w-full border-collapse font-mono text-[13.5px]">
+                  <tbody>
+                    {TAGS.map(([t, v, u]) => (
+                      <tr key={t} className="border-b border-panel-rule last:border-0">
+                        <td className="py-2.5 text-panel-ink-2">{t}</td>
+                        <td className="py-2.5 text-right text-panel-ink tabular-nums">{v}</td>
+                        <td className="w-[92px] py-2.5 pl-3 text-panel-ink-2">{u}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </SpecRow>
+
+              <SpecRow title="Alive before you connect anything" body="A built-in simulator produces realistic signals, so you can design and demo a screen today.">
+                <div className="flex items-end gap-6">
+                  <div>
+                    <div className="tag text-panel-ink-2">chiller.load (simulated)</div>
+                    <div className="mt-1 text-[30px] leading-none font-semibold text-panel-ink tabular-nums">
+                      72.4<span className="ml-1.5 text-[15px] font-normal text-panel-ink-2">%</span>
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 320 56" className="h-14 min-w-0 flex-1" preserveAspectRatio="none" role="img" aria-label="Trend of the simulated chiller load">
+                    <polyline
+                      fill="none"
+                      stroke="var(--panel-ink)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                      points="0,38 16,34 32,36 48,28 64,31 80,24 96,29 112,22 128,27 144,19 160,25 176,21 192,30 208,26 224,18 240,23 256,16 272,22 288,14 304,19 320,12"
+                    />
+                  </svg>
+                </div>
+              </SpecRow>
+
+              <SpecRow title="Read-only by design" body="A dashboard can never change what your process is doing.">
+                <ul className="flex flex-col font-mono text-[13.5px]">
+                  {ACCESS.map(([label, allowed]) => (
+                    <li key={label} className="flex items-center justify-between border-b border-panel-rule py-2.5 last:border-0">
+                      <span className={allowed ? 'text-panel-ink' : 'text-panel-ink-2 line-through'}>{label}</span>
+                      {allowed ? (
+                        <span className="flex items-center gap-2 text-panel-ink-2">
+                          <Check size={14} strokeWidth={2} className="text-ok" /> Allowed
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2 text-panel-ink-2">
+                          <X size={14} strokeWidth={2} className="text-alarm" /> Not possible
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </SpecRow>
+
+              <SpecRow title="Built for control rooms" body="Calm and grey in normal running. Colour only when something is out of range, always with a label.">
+                <ul className="flex flex-col text-[15px]">
+                  {LINES.map(([name, state, ok]) => (
+                    <li key={name} className="flex items-center justify-between border-b border-panel-rule py-2.5 last:border-0">
+                      <span className="text-panel-ink">{name}</span>
+                      <span className={`flex items-center gap-2 ${ok ? 'text-panel-ink-2' : 'font-medium text-alarm'}`}>
+                        <span className={`size-2 ${ok ? 'rounded-full bg-ok' : 'bg-alarm'}`} />
+                        {state}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </SpecRow>
             </div>
           </div>
         </section>
 
-        {/* Sheet: features (bento) */}
-        <section id="features" className="sheet">
-          <SectionHead
-            eyebrow="Why Bullet"
-            title="Made for the plant floor, not adapted to it"
-            sub="Built around how plants run: live signals, calm screens, nothing that can touch the process."
-          />
-          <div className="mx-auto mt-14 grid max-w-[1080px] grid-cols-3 gap-5 max-lg:grid-cols-1">
-            <article className="card col-span-3 grid grid-cols-[1fr_1.1fr] items-center gap-8 max-lg:col-span-1 max-lg:grid-cols-1">
-              <div className="flex h-full flex-col justify-between gap-10">
-                <h3 className="text-[28px] font-semibold tracking-[-0.01em]">Runs on your live data</h3>
-                <p className="max-w-[44ch] text-[16px] leading-relaxed text-ink-2">
-                  Connect an MQTT broker or any HTTP endpoint that returns JSON and your signals show up as tags, ready to use. OPC UA and Modbus
-                  are next.
-                </p>
-              </div>
-              <div className="grid grid-cols-5 grid-rows-3 place-items-center gap-y-4 rounded-[14px] bg-[linear-gradient(to_right,#eef0f6_1px,transparent_1px),linear-gradient(to_bottom,#eef0f6_1px,transparent_1px)] bg-[size:20%_33.33%] py-4">
-                <div className="col-start-2"><IconBox icon={Radio} label="MQTT" /></div>
-                <div className="col-start-4"><IconBox icon={Globe} label="HTTP" /></div>
-                <div className="col-start-1 row-start-2"><IconBox icon={Activity} label="Simulator" /></div>
-                <div className="col-start-3 row-start-2 flex flex-col items-center gap-2">
-                  <div className="flex size-[76px] items-center justify-center rounded-[18px] bg-gradient-to-br from-[#7b97fc] to-[#4766f0] shadow-[0_14px_30px_-10px_rgb(70_100_240/0.7)]">
-                    <Logo size={40} mono />
-                  </div>
-                  <span className="rounded-full bg-[#14172a] px-2.5 py-0.5 text-[11px] text-white">Tag gateway</span>
-                </div>
-                <div className="col-start-5 row-start-2"><IconBox icon={MonitorUp} label="Wall screens" /></div>
-                <div className="col-start-2 row-start-3"><IconBox icon={Database} label="Historian" /></div>
-                <div className="col-start-4 row-start-3"><IconBox icon={FileCode2} label="Your app" /></div>
-              </div>
-            </article>
+        <div className="h-20 max-lg:h-14" />
 
-            <article className="card flex flex-col">
-              <div className="rounded-[12px] border border-line bg-white p-4 shadow-[0_8px_20px_-14px_rgb(30_40_90/0.3)]">
-                <div className="flex items-center justify-between text-[13px] font-medium">
-                  Simulated signals
-                  <span className="size-2 rounded-full bg-[#22a06b]" />
+        <Section id="templates" title="Start from a screen that already works" lead="Each template opens with moving data. Change it by asking, then point it at your own tags.">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 max-md:grid-cols-1">
+            {TEMPLATES.map((t, i) => (
+              <figure key={t.id} className={i === 0 ? 'col-span-2 max-md:col-span-1' : ''}>
+                <div className="overflow-hidden rounded-[8px] border border-ink bg-panel">
+                  <Shot src={`/shots/template-${t.id}.png`} alt={`${t.name} template`} className={i === 0 ? 'aspect-[16/8] object-cover object-top' : ''} />
                 </div>
-                {[
-                  ['line1.rate', '119', 'units/min'],
-                  ['chiller.load', '72.4', '%'],
-                  ['air.header_pressure', '6.8', 'bar'],
-                ].map(([t, v, u]) => (
-                  <div key={t} className="mt-2.5 flex items-baseline justify-between border-t border-line pt-2.5 text-[12.5px]">
-                    <span className="font-mono text-ink-2">{t}</span>
-                    <span className="font-medium tabular-nums">
-                      {v} <span className="font-normal text-ink-3">{u}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <h3 className="mt-8 text-[22px] leading-snug font-semibold">Alive before you connect anything</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-2">A built-in simulator produces realistic signals, so you can design and demo a screen today.</p>
-            </article>
-
-            <article className="card flex flex-col">
-              <div className="rounded-[12px] border border-line bg-white p-4 shadow-[0_8px_20px_-14px_rgb(30_40_90/0.3)]">
-                <div className="flex items-center gap-2.5 text-[13px]">
-                  <span className="flex size-8 items-center justify-center rounded-[8px] border border-line text-brand"><Lock size={15} /></span>
-                  <div>
-                    <div className="font-medium">Write setpoint</div>
-                    <div className="text-[12px] text-ink-3">Not available in Bullet</div>
-                  </div>
-                </div>
-                <div className="mt-3 flex gap-1.5 text-[11px]">
-                  <span className="rounded-[6px] border border-line px-2 py-0.5 text-ink-2">Read values</span>
-                  <span className="rounded-[6px] border border-line px-2 py-0.5 text-ink-2">Show trends</span>
-                  <span className="rounded-[6px] border border-brand/40 px-2 py-0.5 text-brand">Raise alarms</span>
-                </div>
-              </div>
-              <h3 className="mt-8 text-[22px] leading-snug font-semibold">Read-only by design</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-2">A dashboard can never change what your process is doing.</p>
-            </article>
-
-            <article className="card flex flex-col">
-              <div className="rounded-[12px] border border-line bg-white p-4 shadow-[0_8px_20px_-14px_rgb(30_40_90/0.3)]">
-                {[
-                  ['Line 1, Filling', 'Running', 'bg-[#22a06b]'],
-                  ['Line 2, Packaging', 'Running', 'bg-[#22a06b]'],
-                  ['Line 3, Palletizing', 'Fault', 'bg-[#d9443a]'],
-                ].map(([n, s, c]) => (
-                  <div key={n} className="flex items-center justify-between border-b border-line py-2 text-[12.5px] last:border-0">
-                    <span>{n}</span>
-                    <span className="flex items-center gap-1.5 text-ink-2">
-                      <span className={`size-2 rounded-full ${c}`} />
-                      {s}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <h3 className="mt-8 text-[22px] leading-snug font-semibold">Built for control rooms</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-2">Calm and grey in normal running. Color only when something is out of range, always with a label.</p>
-            </article>
-          </div>
-        </section>
-
-        {/* Sheet: how it works */}
-        <section id="how" className="sheet">
-          <SectionHead eyebrow="How it works" title="Three steps, no developers" />
-          <ol className="mx-auto mt-14 grid max-w-[1080px] grid-cols-3 gap-5 max-lg:grid-cols-1">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="card flex flex-col">
-                <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#eef1fe] text-[15px] font-semibold text-brand">{i + 1}</span>
-                <h3 className="mt-6 text-[22px] font-semibold">{s.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.body}</p>
-                <p className="mt-auto rounded-[10px] border border-line bg-white px-4 py-3 pt-3 font-mono text-[12.5px] leading-relaxed text-ink-2 [margin-top:24px]">{s.sample}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* Sheet: templates */}
-        <section id="templates" className="sheet">
-          <SectionHead eyebrow="Templates" title="Start from a screen that already works" sub="Each template opens with moving data. Change it by asking, then point it at your own tags." />
-          <div className="mx-auto mt-14 grid max-w-[1080px] grid-cols-3 gap-5 max-lg:grid-cols-1">
-            {TEMPLATES.map((t) => (
-              <figure key={t.id} className="overflow-hidden rounded-[18px] border border-line bg-[#f7f8fb]">
-                <div className="overflow-hidden border-b border-line">
-                  <Shot src={`/shots/template-${t.id}.png`} alt={`${t.name} template`} />
-                </div>
-                <figcaption className="p-6">
-                  <h3 className="text-[18px] font-semibold">{t.name}</h3>
-                  <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-2">{t.body}</p>
+                <figcaption className={`mt-4 ${i === 0 ? 'flex items-baseline gap-4 max-md:block' : ''}`}>
+                  <h3 className="flex-none text-[18px] font-semibold">{t.name}</h3>
+                  <p className="text-[15px] text-ink-2">{t.body}</p>
                 </figcaption>
               </figure>
             ))}
           </div>
-        </section>
+        </Section>
 
-        {/* Sheet: download */}
-        <section id="download" className="sheet">
-          <SectionHead
-            eyebrow="Download"
-            title="Get Bullet AI for your desktop"
-            sub="Install it on the engineering PC or any Windows machine on the plant network. The AI builder works as soon as you open the app."
-          />
-          <div className="mx-auto mt-14 grid max-w-[920px] grid-cols-2 items-end gap-6 max-md:grid-cols-1">
-            <div className="rounded-[18px] border border-line bg-white p-8">
-              <div className="flex items-center gap-3">
-                <KeyRound size={20} className="text-ink-2" />
-                <h3 className="text-[20px] font-semibold">Your own AI key</h3>
-              </div>
-              <p className="mt-2 text-[14.5px] text-ink-2">Optional. Use your own quota instead of the built-in one.</p>
-              <ul className="mt-6 flex flex-col gap-3 border-t border-line pt-6 text-[15px]">
-                {['Gemini, Groq, OpenRouter or xAI', 'Added in the app settings', 'Stored on your computer'].map((x) => (
-                  <li key={x} className="flex items-center gap-3">
-                    <Check size={17} className="text-ink-3" />
-                    {x}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="overflow-hidden rounded-[18px] border border-brand/60 bg-white">
-              <div className="bg-gradient-to-r from-[#5b7cfa] to-[#7b97fc] py-2 text-center text-[12px] font-semibold tracking-[0.08em] text-white uppercase">
-                Windows installer
-              </div>
-              <div className="p-8">
-                <div className="flex items-center gap-3">
-                  <MonitorUp size={20} className="text-brand" />
-                  <h3 className="text-[20px] font-semibold">Bullet AI desktop</h3>
+        <Section
+          id="download"
+          title="Get Bullet AI for Windows"
+          lead="Install it on the engineering PC or any Windows machine on the plant network. The builder works as soon as you open the app."
+        >
+          <div className="rounded-[8px] border border-ink bg-sheet">
+            <dl>
+              {REQUIREMENTS.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[140px_1fr] gap-4 border-b border-rule px-6 py-4 max-md:grid-cols-1 max-md:gap-1">
+                  <dt className="tag pt-0.5 text-ink-3 uppercase">{k}</dt>
+                  <dd className="text-[15.5px]">{v}</dd>
                 </div>
-                <p className="mt-2 text-[14.5px] text-ink-2">Everything you need to build and publish screens.</p>
-                <ul className="mt-6 flex flex-col gap-3 border-t border-line pt-6 text-[15px]">
-                  {['Windows 10 or 11, 64-bit', 'Internet access to build, no API key needed', 'Any modern browser to view published screens'].map((x) => (
-                    <li key={x} className="flex items-center gap-3">
-                      <Check size={17} className="text-brand" />
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-                <DownloadButton className="mt-8 w-full" />
-              </div>
+              ))}
+            </dl>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+              <DownloadButton />
+              {VERSION && <span className="tag text-ink-3">Version {VERSION}</span>}
             </div>
           </div>
-        </section>
+        </Section>
 
-        {/* Sheet: FAQ */}
-        <section id="faq" className="sheet">
-          <SectionHead eyebrow="FAQ" title="Questions plant teams ask" />
-          <div className="mx-auto mt-12 flex max-w-[860px] flex-col gap-4">
+        <Section id="faq" title="Questions plant teams ask">
+          <div>
             {FAQ.map((f) => (
               <FaqItem key={f.q} {...f} />
             ))}
-            <div className="mt-2 flex items-center gap-6 rounded-[14px] bg-[#0b0d1f] px-7 py-6 text-white max-md:flex-col max-md:items-start">
-              <div className="flex-1">
-                <div className="text-[17px] font-semibold">Ready to build your first screen?</div>
-                <div className="mt-1 text-[14.5px] text-[#a9aecb]">Describe it, watch it get built, put it on the wall.</div>
-              </div>
-              <a className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-brand px-5 text-[15px] font-medium hover:bg-[#4d6ef5]" href="#download">
-                Get Bullet AI
-                <ArrowRight size={16} />
-              </a>
-            </div>
           </div>
-        </section>
+        </Section>
       </main>
 
-      <footer className="mx-auto mt-8 flex max-w-[1180px] items-center justify-between px-6 text-[14px] text-ink-3">
-        <span className="flex items-center gap-2 font-medium text-ink">
-          <Logo size={18} />
-          Bullet AI
-        </span>
-        <span>© {new Date().getFullYear()} Bullet AI</span>
+      <footer className="wrap">
+        <div className="ruled flex items-center justify-between py-7 text-[14px] text-ink-3">
+          <span className="flex items-center gap-2 font-medium text-ink">
+            <Logo size={18} />
+            Bullet AI
+          </span>
+          <span>© {new Date().getFullYear()} Bullet AI</span>
+        </div>
       </footer>
     </div>
   )

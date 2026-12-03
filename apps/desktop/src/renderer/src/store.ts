@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import type {
   AgentEvent,
+  AuthProvider,
+  AuthSession,
+  ChatAttachment,
   ChatMessage,
   OpenProject,
   ProjectSummary,
@@ -12,6 +15,11 @@ import type {
 export type Tab = 'preview' | 'code' | 'data'
 
 interface State {
+  /** The account state; null until the app has asked the main process. */
+  session: AuthSession | null
+  /** Which provider's browser sign-in is in progress. */
+  signingIn: AuthProvider | null
+  authError: string | null
   ready: boolean
   settings: Settings | null
   templates: TemplateInfo[]
@@ -32,6 +40,10 @@ interface State {
   publishOpen: boolean
   notice: string | null
 
+  loadSession(): Promise<void>
+  signIn(provider: AuthProvider): Promise<void>
+  cancelSignIn(): Promise<void>
+  signOut(): Promise<void>
   init(): Promise<void>
   refreshProjects(): Promise<void>
   createAndOpen(input: { name: string; templateId: string; prompt?: string }): Promise<void>
@@ -39,7 +51,7 @@ interface State {
   goHome(): Promise<void>
   removeProject(id: string): Promise<void>
   renameProject(name: string): Promise<void>
-  send(text: string): Promise<void>
+  send(text: string, attachments?: ChatAttachment[]): Promise<void>
   stop(): Promise<void>
   clearChat(): Promise<void>
   setTab(tab: Tab): void
@@ -81,7 +93,12 @@ function applyEvent(chat: ChatMessage[], event: AgentEvent): ChatMessage[] {
   })
 }
 
+let listening = false
+
 export const useStore = create<State>((set, get) => ({
+  session: null,
+  signingIn: null,
+  authError: null,
   ready: false,
   settings: null,
   templates: [],
@@ -97,14 +114,45 @@ export const useStore = create<State>((set, get) => ({
   publishOpen: false,
   notice: null,
 
+  async loadSession() {
+    try {
+      const session = await window.bullet.auth.session()
+      set({ session, authError: session.message ?? null })
+    } catch (err) {
+      set({ session: { user: null, server: '' }, authError: message(err) })
+    }
+  },
+
+  async signIn(provider) {
+    set({ signingIn: provider, authError: null })
+    try {
+      const session = await window.bullet.auth.signIn(provider)
+      set({ session, signingIn: null })
+    } catch (err) {
+      set({ signingIn: null, authError: message(err) })
+    }
+  },
+
+  async cancelSignIn() {
+    await window.bullet.auth.cancel()
+  },
+
+  async signOut() {
+    const session = await window.bullet.auth.signOut()
+    set({ session, ready: false, project: null, projects: [], chat: [], busy: false, notice: null, authError: null })
+  },
+
   async init() {
-    window.bullet.agent.onEvent((event) => {
-      const { project } = get()
-      if (!project || event.projectId !== project.manifest.id) return
-      if (event.type === 'done') set({ busy: false })
-      else if (event.type === 'files') set((s) => ({ filesVersion: s.filesVersion + 1 }))
-      else set((s) => ({ chat: applyEvent(s.chat, event) }))
-    })
+    if (!listening) {
+      listening = true
+      window.bullet.agent.onEvent((event) => {
+        const { project } = get()
+        if (!project || event.projectId !== project.manifest.id) return
+        if (event.type === 'done') set({ busy: false })
+        else if (event.type === 'files') set((s) => ({ filesVersion: s.filesVersion + 1 }))
+        else set((s) => ({ chat: applyEvent(s.chat, event) }))
+      })
+    }
     const [settings, templates, projects] = await Promise.all([
       window.bullet.settings.get(),
       window.bullet.templates.list(),
@@ -160,12 +208,14 @@ export const useStore = create<State>((set, get) => ({
     set({ project: { ...project, manifest: { ...project.manifest, name: manifest.name } } })
   },
 
-  async send(text) {
+  async send(text, attachments = []) {
     const { project, busy } = get()
-    if (!project || busy || !text.trim()) return
+    if (!project || busy || (!text.trim() && attachments.length === 0)) return
     set({ busy: true })
     try {
-      await window.bullet.agent.send(project.manifest.id, text)
+      // Only the fields the main process needs; previews stay in the renderer.
+      const files = attachments.map(({ name, kind, mime, data }) => ({ name, kind, mime, data }))
+      await window.bullet.agent.send(project.manifest.id, text, files)
     } catch (err) {
       set({ busy: false, notice: message(err) })
     }

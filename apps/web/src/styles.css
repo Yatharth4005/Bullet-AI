@@ -1,29 +1,54 @@
+@import '@fontsource-variable/archivo/wdth.css';
 @import 'tailwindcss';
 @source '.';
 
 /*
- * Bullet AI website. Light: a lavender-grey page with large white sheets for
- * each section, one brand blue shared with the desktop app.
+ * Bullet AI website. Set like an engineering drawing sheet: cool drafting-paper
+ * grey, near-black ink, ruled lines instead of shadows, and one signal orange
+ * (shared with the desktop app) kept for the logo, callout balloons and focus.
+ *
+ * Type: Archivo (slightly expanded, like a machine nameplate) for headings,
+ * IBM Plex Sans for reading, IBM Plex Mono for tags, addresses and code.
+ * Radius: 3px for controls, 8px for frames. Depth: edges only, no shadows.
  */
 :root {
   color-scheme: light;
-  --brand: #5b7cfa;
-  --page: #ecedf3;
-  --ink: #0f1222;
-  --ink-2: #555b70;
-  --ink-3: #8a90a3;
-  --line: #e4e6ee;
+  --paper: #f1f2ef;
+  --sheet: #fafaf8;
+  --ink: #121517;
+  --ink-2: #474e54;
+  --ink-3: #737b82;
+  --rule: rgb(18 21 23 / 0.14);
+  --rule-strong: #121517;
+  --signal: #d9480f;
+  --panel: #14171a;
+  --panel-2: #1b1f23;
+  --panel-rule: rgb(255 255 255 / 0.1);
+  --panel-ink: #e7e9eb;
+  --panel-ink-2: #9ba2a9;
+  --ok: #3fb37f;
+  --alarm: #e5534b;
+  --display: 'Archivo Variable', 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', Consolas, monospace;
 }
 
 @theme inline {
-  --color-brand: var(--brand);
-  --color-page: var(--page);
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-signal: var(--signal);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-rule: var(--panel-rule);
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-ink-2: var(--panel-ink-2);
+  --color-ok: var(--ok);
+  --color-alarm: var(--alarm);
+  --font-display: var(--display);
   --font-sans: var(--sans);
   --font-mono: var(--mono);
 }
@@ -31,44 +56,108 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 96px;
+    scroll-padding-top: 76px;
   }
   body {
     margin: 0;
-    background: var(--page);
+    background: var(--paper);
     color: var(--ink);
     font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-stretch: 112%;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   ::selection {
-    background: rgb(91 124 250 / 0.22);
+    background: rgb(217 72 15 / 0.2);
   }
   :focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
   }
 }
 
 @layer components {
-  /* One white sheet per section, floating on the page background. */
-  .sheet {
-    margin: 24px auto 0;
-    max-width: 1440px;
-    border-radius: 28px;
-    background: #fff;
-    padding: 96px 24px;
+  /* Page column: wide, left-aligned content with a fixed gutter. */
+  .wrap {
+    margin-inline: auto;
+    max-width: 1240px;
+    padding-inline: 28px;
   }
-  .card {
-    border-radius: 18px;
-    border: 1px solid var(--line);
-    background: linear-gradient(180deg, #f9faff 0%, #fff 60%);
-    padding: 32px;
+  /* A section starts with a full ink rule, the way a drawing is divided. */
+  .ruled {
+    border-top: 1px solid var(--rule-strong);
   }
-}
-
-@media (max-width: 1480px) {
-  .sheet {
-    margin-inline: 16px;
+  /* Small mono caption used for tags, addresses and table labels. */
+  .tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  /* Numbered callout balloon, as on an assembly drawing. */
+  .balloon {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--signal);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .btn {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 3px;
+    padding-inline: 20px;
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      background-color 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+      transform 0.12s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn-ink {
+    background: var(--ink);
+    color: #fff;
+  }
+  .btn-ink:hover {
+    background: #2a3035;
+  }
+  .btn-off {
+    border: 1px dashed rgb(18 21 23 / 0.35);
+    color: var(--ink-2);
+    cursor: default;
+  }
+  .btn-off:active {
+    transform: none;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: rgb(18 21 23 / 0.3);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover {
+    text-decoration-color: var(--signal);
   }
 }
 

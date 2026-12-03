@@ -35,6 +35,24 @@ export async function runSmoke(win: BrowserWindow, outDir: string): Promise<void
       if (event.level === 'error') consoleErrors.push(event.message)
     })
     if (win.webContents.isLoading()) await new Promise<void>((r) => win.webContents.once('did-finish-load', () => r()))
+    if (process.env.BULLET_SMOKE_SIGNIN) {
+      // Signed-out run: capture the sign-in screen and stop.
+      await wait(2500)
+      report.signinSession = await win.webContents.executeJavaScript('window.bullet.auth.session().then((s) => s, (e) => String(e))')
+      report.signinText = await win.webContents.executeJavaScript('document.body.innerText.slice(0, 300)')
+      report.consoleErrors = consoleErrors
+      await fs.writeFile(path.join(outDir, 'smoke.json'), JSON.stringify(report, null, 2))
+      // A hidden window keeps its first frame; show it off-screen, unfocused, to paint the current one.
+      if (!win.isVisible()) {
+        win.setPosition(-4000, 0)
+        win.showInactive()
+      }
+      win.webContents.invalidate()
+      await wait(800)
+      await shot(win, path.join(outDir, 'signin.png'))
+      app.exit(0)
+      return
+    }
     // Wait for the home screen itself, and record how long the app took to get there.
     const started = Date.now()
     for (let i = 0; i < 100; i++) {

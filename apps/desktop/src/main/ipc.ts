@@ -1,5 +1,7 @@
 import { ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
-import type { BulletApi, ProviderId, SourceConfig } from '../shared/types.ts'
+import type { AuthProvider, BulletApi, ProviderId, SourceConfig } from '../shared/types.ts'
+import { normalizeAttachments } from './attachments.ts'
+import { cancelSignIn, getSession, signIn, signOut } from './auth.ts'
 import { projectDir } from './paths.ts'
 import { listProjectFiles, readProjectFile, writeProjectFile } from './projectFiles.ts'
 import { createProject, deleteProject, listProjects, listTemplates, renameProject } from './projects.ts'
@@ -10,6 +12,18 @@ type Handler = (...args: never[]) => unknown
 
 /** Channel name → implementation. Channel names mirror `window.bullet.<group>.<method>`. */
 const handlers: Record<string, Handler> = {
+  'auth.session': () => getSession(),
+  'auth.signIn': (provider: AuthProvider) => {
+    if (provider !== 'github' && provider !== 'google') throw new Error('Unknown sign-in provider.')
+    return signIn(provider)
+  },
+  'auth.cancel': () => cancelSignIn(),
+  'auth.signOut': async () => {
+    // Stop this account's previews, published screens and data sources first.
+    await runtime.shutdownAll()
+    return signOut()
+  },
+
   'templates.list': () => listTemplates(),
 
   'projects.list': () => listProjects(),
@@ -34,7 +48,8 @@ const handlers: Record<string, Handler> = {
   'files.read': (id: string, path: string) => readProjectFile(projectDir(id), path),
   'files.write': (id: string, path: string, content: string) => writeProjectFile(projectDir(id), path, String(content)),
 
-  'agent.send': (id: string, text: string) => runtime.sendToAgent(id, String(text)),
+  'agent.send': (id: string, text: string, attachments?: unknown) =>
+    runtime.sendToAgent(id, String(text ?? ''), normalizeAttachments(attachments)),
   'agent.stop': (id: string) => runtime.stopAgent(id),
   'agent.clear': (id: string) => runtime.clearChat(id),
 
