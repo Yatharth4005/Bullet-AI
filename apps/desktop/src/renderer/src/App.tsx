@@ -9,6 +9,7 @@ import { SettingsDialog } from './components/SettingsDialog.tsx'
 import { Button } from './components/ui/button.tsx'
 import { Kbd } from './components/ui/kbd.tsx'
 import { Tooltip, TooltipProvider } from './components/ui/tooltip.tsx'
+import { useTerminals } from './lib/terminals.ts'
 import { modKey } from './lib/utils.ts'
 import { Home } from './pages/Home.tsx'
 import { SignIn } from './pages/SignIn.tsx'
@@ -162,6 +163,16 @@ function useShortcuts(togglePalette: () => void) {
       } else if (['1', '2', '3'].includes(e.key)) {
         e.preventDefault()
         s.setTab(TAB_ORDER[Number(e.key) - 1]!)
+      } else if (e.code === 'Backquote') {
+        e.preventDefault()
+        if (e.shiftKey) {
+          ui.showPanel('terminal')
+          void useTerminals.getState().add(s.project.manifest.id)
+        } else if (ui.panelOpen && ui.panelTab === 'terminal') {
+          ui.togglePanel(false)
+        } else {
+          ui.showPanel('terminal')
+        }
       } else if (key === 'j' && !e.shiftKey) {
         e.preventDefault()
         ui.togglePanel()

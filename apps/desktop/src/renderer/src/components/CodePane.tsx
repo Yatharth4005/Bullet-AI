@@ -106,6 +106,8 @@ export function CodePane() {
           <CodeMirror
             key={current}
             value={text}
+            height="100%"
+            className="min-h-0 flex-1 overflow-hidden"
             theme="dark"
             extensions={extensions}
             onChange={(value) => setDoc((d) => ({ ...d, text: value }))}

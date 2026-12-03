@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { killAllTerminals, killProjectTerminals } from './terminal.ts'
 import {
   DEFAULT_PROVIDER,
   providerInfo,
@@ -152,6 +153,7 @@ export async function openProject(id: string): Promise<OpenProject> {
 }
 
 export async function closeProject(id: string): Promise<void> {
+  killProjectTerminals(id)
   const rt = runtimes.get(id)
   if (!rt) return
   rt.open = false
@@ -164,6 +166,7 @@ export async function closeProject(id: string): Promise<void> {
 
 /** Stop everything for a project (used before it is deleted). */
 export async function shutdownProject(id: string): Promise<void> {
+  killProjectTerminals(id)
   const rt = runtimes.get(id)
   if (!rt) return
   rt.open = false
@@ -177,6 +180,7 @@ export async function shutdownProject(id: string): Promise<void> {
 }
 
 export async function shutdownAll(): Promise<void> {
+  killAllTerminals()
   await Promise.all([...runtimes.keys()].map((id) => shutdownProject(id)))
 }
 

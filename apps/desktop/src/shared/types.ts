@@ -304,6 +304,9 @@ export interface AuthSession {
   message?: string
 }
 
+/** Output from, or the end of, an integrated terminal. */
+export type TerminalEvent = { type: 'data'; id: string; data: string } | { type: 'exit'; id: string; code: number }
+
 export interface BulletApi {
   auth: {
     session(): Promise<AuthSession>
@@ -338,6 +341,14 @@ export interface BulletApi {
     snapshot(id: string): Promise<DataSnapshot>
     saveSource(id: string, source: SourceConfig): Promise<void>
     removeSource(id: string, sourceId: string): Promise<void>
+  }
+  terminal: {
+    /** Starts a shell in the project folder and returns its id. */
+    create(projectId: string, cols: number, rows: number): Promise<string>
+    write(id: string, data: string): Promise<void>
+    resize(id: string, cols: number, rows: number): Promise<void>
+    kill(id: string): Promise<void>
+    onEvent(listener: (event: TerminalEvent) => void): () => void
   }
   publish: {
     start(id: string): Promise<PublishInfo>

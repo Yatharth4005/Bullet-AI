@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AgentEvent, BulletApi } from '../shared/types.ts'
+import type { AgentEvent, BulletApi, TerminalEvent } from '../shared/types.ts'
 
 const call =
   (channel: string) =>
@@ -35,6 +35,17 @@ const api = {
     removeSource: call('data.removeSource'),
   },
   publish: { start: call('publish.start'), stop: call('publish.stop') },
+  terminal: {
+    create: call('terminal.create'),
+    write: call('terminal.write'),
+    resize: call('terminal.resize'),
+    kill: call('terminal.kill'),
+    onEvent(listener: (event: TerminalEvent) => void) {
+      const handler = (_: unknown, event: TerminalEvent) => listener(event)
+      ipcRenderer.on('terminal:event', handler)
+      return () => ipcRenderer.removeListener('terminal:event', handler)
+    },
+  },
   settings: {
     get: call('settings.get'),
     setApiKey: call('settings.setApiKey'),

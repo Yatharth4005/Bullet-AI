@@ -4,6 +4,7 @@ import path from 'node:path'
 import { templatesDir } from './paths.ts'
 import { listProjectFiles } from './projectFiles.ts'
 import { createProject, listTemplates } from './projects.ts'
+import { listTerminals, writeTerminal } from './terminal.ts'
 import * as runtime from './runtime.ts'
 import { setModel } from './settings.ts'
 
@@ -160,7 +161,32 @@ export async function runSmoke(win: BrowserWindow, outDir: string): Promise<void
         await win.webContents.executeJavaScript(`window.__bulletTab(${JSON.stringify(tab)})`)
         await wait(2000)
         await shot(win, path.join(outDir, `workspace-${tab}.png`))
+        if (tab === 'code') {
+          // The editor must fit its pane and scroll inside it, not grow to the file's height.
+          report.codeScroll = await win.webContents.executeJavaScript(`(() => {
+            const el = document.querySelector('.editor .cm-scroller')
+            if (!el) return null
+            const before = el.scrollTop
+            el.scrollTop = 400
+            const result = { clientHeight: el.clientHeight, scrollHeight: el.scrollHeight, windowHeight: innerHeight, scrolled: el.scrollTop > before }
+            el.scrollTop = 0
+            return result
+          })()`)
+        }
       }
+
+      // Integrated terminal: open it with Ctrl+`, run a command in the real shell, read it back.
+      await win.webContents.executeJavaScript(`window.__bulletTab('preview')`)
+      await win.webContents.executeJavaScript(
+        "window.dispatchEvent(new KeyboardEvent('keydown', { key: '`', code: 'Backquote', ctrlKey: true }))",
+      )
+      await wait(4000)
+      const terminals = listTerminals()
+      if (terminals[0]) writeTerminal(terminals[0], 'echo bullet-terminal-ok' + String.fromCharCode(13))
+      await wait(3000)
+      const terminalText = String(await win.webContents.executeJavaScript("document.querySelector('.xterm-rows')?.textContent ?? ''"))
+      report.terminal = { sessions: terminals.length, echoed: terminalText.includes('bullet-terminal-ok') }
+      await shot(win, path.join(outDir, 'workspace-terminal.png'))
 
       const published = await runtime.startPublish(lastId)
       const local = `http://localhost:${published.port}/`

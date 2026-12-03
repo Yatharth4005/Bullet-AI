@@ -1,6 +1,7 @@
 import { ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { AuthProvider, BulletApi, ProviderId, SourceConfig } from '../shared/types.ts'
 import { normalizeAttachments } from './attachments.ts'
+import { createTerminal, killTerminal, resizeTerminal, writeTerminal } from './terminal.ts'
 import { cancelSignIn, getSession, signIn, signOut } from './auth.ts'
 import { projectDir } from './paths.ts'
 import { listProjectFiles, readProjectFile, writeProjectFile } from './projectFiles.ts'
@@ -52,6 +53,11 @@ const handlers: Record<string, Handler> = {
     runtime.sendToAgent(id, String(text ?? ''), normalizeAttachments(attachments)),
   'agent.stop': (id: string) => runtime.stopAgent(id),
   'agent.clear': (id: string) => runtime.clearChat(id),
+
+  'terminal.create': (projectId: string, cols: number, rows: number) => createTerminal(String(projectId), cols, rows),
+  'terminal.write': (id: string, data: string) => writeTerminal(String(id), data),
+  'terminal.resize': (id: string, cols: number, rows: number) => resizeTerminal(String(id), cols, rows),
+  'terminal.kill': (id: string) => killTerminal(String(id)),
 
   'data.snapshot': (id: string) => runtime.dataSnapshot(id),
   'data.saveSource': (id: string, source: SourceConfig) => runtime.saveSource(id, source),

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useTerminals } from './lib/terminals.ts'
 import type {
   AgentEvent,
   AuthProvider,
@@ -138,6 +139,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async signOut() {
+    useTerminals.getState().closeAll()
     const session = await window.bullet.auth.signOut()
     set({ session, ready: false, project: null, projects: [], chat: [], busy: false, notice: null, authError: null })
   },
@@ -187,6 +189,7 @@ export const useStore = create<State>((set, get) => ({
 
   async goHome() {
     const { project } = get()
+    useTerminals.getState().closeAll()
     set({ project: null, chat: [], busy: false, publishOpen: false })
     if (project) await window.bullet.projects.close(project.manifest.id).catch(() => {})
     await get().refreshProjects()

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { registerIpc } from './ipc.ts'
 import { ensureWorkspace } from './paths.ts'
 import { setEventSink, shutdownAll } from './runtime.ts'
+import { setTerminalSink } from './terminal.ts'
 import { runSmoke } from './smoke.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -74,6 +75,9 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     setEventSink((event) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('agent:event', event)
+    })
+    setTerminalSink((event) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('terminal:event', event)
     })
     mainWindow = createWindow()
     mainWindow.on('closed', () => (mainWindow = null))

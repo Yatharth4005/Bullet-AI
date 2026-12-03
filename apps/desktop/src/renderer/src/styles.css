@@ -448,6 +448,8 @@ textarea::placeholder {
   flex: 1;
   display: grid;
   grid-template-columns: 1fr;
+  /* Without an explicit row the grid grows to the file's full height and nothing scrolls. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 .file-tree {
@@ -493,6 +495,7 @@ textarea::placeholder {
   min-height: 0;
 }
 .editor .cm-theme,
+.editor .cm-theme-dark,
 .editor .cm-editor {
   flex: 1;
   min-height: 0;
@@ -827,4 +830,9 @@ dialog.dialog::backdrop {
 .editor .cm-editor,
 .editor .cm-gutters {
   background: var(--bg-sunken) !important;
+}
+
+/* The editor fills its pane and scrolls inside it, both ways. */
+.editor .cm-scroller {
+  overflow: auto !important;
 }

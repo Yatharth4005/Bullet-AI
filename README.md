@@ -119,6 +119,19 @@ screenshot or copied picture, or drag and drop. Up to six files per message.
   short note so the conversation does not resend it. Limits and the message format are in
   `apps/desktop/src/main/attachments.ts`.
 
+## Integrated terminal
+
+The bottom panel has **Output** (the builder's step log) and **Terminal** tabs. A terminal is
+a real PowerShell (`$SHELL` elsewhere) started in the project folder through `node-pty`
+(`@lydell/node-pty`, which ships prebuilt Windows binaries) and drawn with xterm.js.
+
+- **Ctrl+\`** shows or hides the terminal, **Ctrl+Shift+\`** opens another one; the status bar
+  has a **Terminal** button too. With two or more open, a list appears on the right.
+- A terminal keeps running, with its scrollback, while the panel is hidden. Leaving the
+  project, signing out or quitting ends its terminals.
+- Code: `apps/desktop/src/main/terminal.ts` (processes) and
+  `apps/desktop/src/renderer/src/lib/terminals.ts` (xterm sessions).
+
 ## How it fits together
 
 ```
