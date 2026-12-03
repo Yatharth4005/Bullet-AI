@@ -3,9 +3,11 @@
 Describe a plant dashboard or a web app in plain language; Bullet builds it, shows it
 live, and publishes it to the plant network.
 
-- **Desktop app** (`apps/desktop`) — where everything happens: chat with the AI
-  builder, a live preview, a code view, data connections, and one-click publish.
-- **Website** (`apps/web`) — the product page whose job is to get the desktop app downloaded.
+- **Desktop app** (`apps/desktop`) — where everything happens: sign in with GitHub, chat
+  with the AI builder (with screenshots and files attached), a live preview, a code view,
+  data connections, and one-click publish.
+- **Website** (`apps/web`) — the product page whose job is to get the desktop app
+  downloaded, plus the small sign-in API the desktop app talks to (`apps/web/api`).
 - **Plant SDK** (`packages/plant-sdk`) — `@bullet/plant`: live-data hooks and industrial
   widgets that every generated dashboard imports.
 - **Templates** (`packages/templates`) — starter projects with simulated data.
@@ -16,12 +18,25 @@ Requires Node 22+ and pnpm 10.
 
 ```sh
 pnpm install
+pnpm dev:web      # website + sign-in API at http://localhost:5300 (start this first)
 pnpm dev          # desktop app with hot reload
-pnpm dev:web      # website at http://localhost:5300
-pnpm test         # unit tests (tag gateway, agent file tools)
+pnpm test         # unit tests (tag gateway, agent, file tools, attachments)
 pnpm typecheck
 pnpm build
 ```
+
+The desktop app opens on a sign-in screen, so in development `pnpm dev:web` must be running
+and `apps/web/.env.local` must be filled in (see [Sign-in and accounts](#sign-in-and-accounts)).
+
+### Local files you create (never committed)
+
+| File | Holds |
+| --- | --- |
+| `apps/desktop/.env.local` | Built-in AI key(s), and `MAIN_VITE_AUTH_URL` for release builds |
+| `apps/web/.env.local` | `DATABASE_URL`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+Both have a documented `.env.example` next to them. `apps/web/.env` *is* committed on purpose:
+it holds only the public installer link and version shown on the website.
 
 ### AI keys
 
@@ -48,6 +63,62 @@ of your own and have the app call that instead.
 
 Templates, the preview, data connections and publishing all work without any key.
 
+## Sign-in and accounts
+
+People sign in with GitHub, and each account gets its own projects folder on the PC, so
+people sharing a machine never see each other's work.
+
+```
+desktop app ──opens browser──▶ <site>/api/auth/start ──▶ GitHub ──▶ <site>/api/auth/callback
+     ▲                                                                   │ upserts user, creates
+     └──── http://127.0.0.1:<random port>/callback?token=… ◀─────────────┘ session in Neon
+```
+
+- **The website holds the secrets.** The OAuth client secret and the Neon connection string
+  live only on the server (`apps/web/api`, `apps/web/server`), never in the installer.
+- **The app holds a session token**, encrypted with the OS keychain (`safeStorage`) in
+  `account.json` under the app's user-data folder. Only a SHA-256 hash of each token is stored
+  in Neon; sessions last 30 days. If the server cannot be reached, the app keeps working
+  with the last account used on that PC.
+- **Neon** stores two tables, `users` and `sessions`, created automatically on first use
+  (`apps/web/server/db.ts`). No migration step.
+- **Workspaces**: projects live in `~/BulletAI/users/<account id>/projects/<id>`. The first
+  account to sign in on a PC takes over projects made before sign-in existed. Signing out
+  stops that account's previews, published screens and data sources.
+- In development, Vite serves the same `api/` handlers that Vercel runs in production
+  (`devApi()` in `apps/web/vite.config.ts`), and reloads `.env.local` when it changes.
+
+### Setting it up
+
+1. **Neon**: create a project at neon.tech and copy its connection string into `DATABASE_URL`.
+2. **`AUTH_SECRET`**: any random string of 32+ characters, e.g.
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+3. **GitHub OAuth App** (Settings → Developer settings → OAuth Apps): add redirect URIs
+   `http://localhost:5300/api/auth/callback` and `https://<your-site>/api/auth/callback`.
+   Put the client ID and a generated client secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+4. Put all four values in `apps/web/.env.local` for development, and in the Vercel project's
+   environment variables for production.
+5. For a release build, set `MAIN_VITE_AUTH_URL=https://<your-site>` in
+   `apps/desktop/.env.local` before `pnpm package:win`. Without it, a packaged app has no
+   sign-in server (development builds default to `http://localhost:5300`).
+
+Google sign-in is implemented on the server but hidden in the app; to turn it on, add a
+Google OAuth client (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) and put the Google button
+back in `renderer/src/pages/SignIn.tsx`.
+
+## Attachments in the builder chat
+
+The chat box takes images and text files: the paperclip button, **Ctrl+V** with a snipped
+screenshot or copied picture, or drag and drop. Up to six files per message.
+
+- **Images** (PNG, JPEG, WebP, GIF) are scaled to at most 2000 px and sent to the model as
+  pictures, so "make it look like this" works. The model must support images (the Gemini
+  models do; the free OpenRouter coding model does not).
+- **Text files** (CSV, JSON, logs, code, Markdown; up to 200 KB) are placed in the message.
+- An image goes to the model with its own message only; on later turns it is replaced by a
+  short note so the conversation does not resend it. Limits and the message format are in
+  `apps/desktop/src/main/attachments.ts`.
+
 ## How it fits together
 
 ```
@@ -64,7 +135,7 @@ Templates, the preview, data connections and publishing all work without any key
                               generated dashboard  (React + Tailwind + @bullet/plant)
 ```
 
-**Projects** live in `~/BulletAI/projects/<id>` and contain only their own source plus a
+**Projects** live in `~/BulletAI/users/<account id>/projects/<id>` and contain only their own source plus a
 `bullet.json` manifest (name, template, data sources). Nothing is installed per project:
 imports resolve through one `node_modules` link at the workspace root that points at the
 libraries shipped with the app — React, Recharts, lucide-react, Tailwind.
@@ -104,9 +175,11 @@ pnpm --filter @bullet/desktop build; pnpm --filter @bullet/desktop exec electron
 ```
 
 It creates a project from every template, checks each compiles and renders without page
-errors, exercises publish, and quits. Set `BULLET_SMOKE_HIDDEN=1` to run it without a window
-on screen, and `BULLET_SMOKE_TEMPLATES=1` to save each template's screenshot back as its
-gallery preview. The same variables work against a packaged build
+errors, exercises publish, and quits. It skips sign-in and uses the shared
+`<workspace>/projects` folder. Set `BULLET_SMOKE_HIDDEN=1` to run it without a window
+on screen, `BULLET_SMOKE_TEMPLATES=1` to save each template's screenshot back as its
+gallery preview, and `BULLET_SMOKE_SIGNIN=1` to capture the signed-out screen (`signin.png`)
+instead. The same variables work against a packaged build
 (`apps/desktop/release/win-unpacked/Bullet AI.exe`).
 
 ### Live AI builder check
@@ -134,10 +207,34 @@ apps import are read from `node_modules` by native tooling. `@bullet/plant` and 
 travel as `resources/sdk` and `resources/templates`. The build is not code-signed and uses the
 default Electron icon; Windows SmartScreen will warn on first run until it is signed.
 
-## Website download button
+## Releasing the installer
 
-Set `VITE_DOWNLOAD_URL_WIN` (see `apps/web/.env.example`) to wherever the installer from
-`pnpm package:win` is hosted. Until it is set the button reads "Windows installer coming soon".
+Installers are published on the public
+[Bullet-AI-Releases](https://github.com/Yatharth4005/Bullet-AI-Releases) repository (this
+repository stays private). The website links to
+`…/releases/latest/download/BulletAI-Setup.exe`, so a new version needs no website change:
+
+```sh
+pnpm package:win
+cp apps/desktop/release/BulletAI-Setup-<version>.exe BulletAI-Setup.exe
+gh release create v<version> BulletAI-Setup.exe --repo Yatharth4005/Bullet-AI-Releases --title "Bullet AI <version>"
+```
+
+Update `VITE_APP_VERSION` in `apps/web/.env` to show the new version on the site.
+
+## Deploying the website
+
+The site and the sign-in API deploy together on Vercel: import this repository, set
+**Root Directory** to `apps/web` (Vite and pnpm are detected), and add `DATABASE_URL`,
+`AUTH_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as environment variables.
+Each file in `apps/web/api` becomes a function at the same path. `PUBLIC_URL` is optional and
+pins the address used in the OAuth callback.
+
+## Design
+
+The look of both apps (palette, type, spacing, what to avoid) is written down in
+[`DESIGN.md`](DESIGN.md): control-room graphite in the app, drawing-sheet paper on the site,
+and one signal-orange accent shared by both.
 
 ## Known limits
 
@@ -146,6 +243,8 @@ Set `VITE_DOWNLOAD_URL_WIN` (see `apps/web/.env.example`) to wherever the instal
 - Published dashboards are served by the desktop app; there is no background service yet,
   so they stop when the app closes. The LAN server has no login.
 - Conversations are not compacted; a very long chat should be restarted with **New chat**.
+- Accounts give separate workspaces on one PC; projects are not synced between computers.
+- PDFs cannot be attached to the builder chat yet.
 - Windows only for now. The code avoids Windows-specific APIs, but macOS and Linux are untested.
 - The projects folder holds a `node_modules` link into the installed app. Delete it with
   Explorer or `rmdir`, never with a recursive delete that follows links.
