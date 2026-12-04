@@ -161,11 +161,90 @@
   }
 }
 
+/*
+ * Backdrop: the wireframe plant behind the page (src/backdrop.ts). Fixed to the
+ * window and behind everything, so scrolling never has to repaint it. It is
+ * sized to the large viewport height so a phone's address bar sliding away does
+ * not resize it.
+ */
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.backdrop[data-ready] {
+  opacity: 1;
+}
+
+/*
+ * Demo reel. The frame is laid out at its full size and scaled down with a
+ * transform, which the page script then eases up to 1 as the section scrolls in:
+ * only the transform changes, so growing the video costs no layout work.
+ * On wide windows the frame then stays pinned while .demo-hold scrolls past.
+ */
+.demo {
+  --demo-top: 76px; /* the 60px header and a margin */
+  --demo-from: 0.52;
+}
+.demo-pin {
+  position: sticky;
+  top: var(--demo-top);
+  padding-inline: 28px;
+}
+.demo-frame {
+  margin-inline: auto;
+  /* As wide as fits with the whole 16:9 picture, its caption and a margin below in view. */
+  width: min(100%, max(300px, (100svh - var(--demo-top) - 92px) * 16 / 9));
+  transform: scale(var(--demo-from));
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.demo-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  object-fit: cover;
+}
+.demo-hold {
+  height: 45vh;
+}
+/* Narrow or upright windows: the frame cannot fill the window, so it only grows a little and is not pinned. */
+@media (max-width: 1023px), (max-aspect-ratio: 5 / 4) {
+  .demo {
+    --demo-from: 0.86;
+  }
+  .demo-pin {
+    position: static;
+  }
+  .demo-hold {
+    height: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   * {
     transition: none !important;
+  }
+  .demo-pin {
+    position: static;
+  }
+  .demo-frame {
+    transform: none;
+  }
+  .demo-hold {
+    height: 0;
   }
 }

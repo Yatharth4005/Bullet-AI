@@ -1,5 +1,5 @@
-import { ArrowDown, Check, Download, Minus, Plus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowDown, Check, Download, Minus, Pause, Play, Plus, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 const DOWNLOAD_URL = import.meta.env.VITE_DOWNLOAD_URL_WIN as string | undefined
 const VERSION = import.meta.env.VITE_APP_VERSION as string | undefined
@@ -30,10 +30,164 @@ function DownloadButton({ className = '' }: { className?: string }) {
   )
 }
 
-function Shot({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
+function Shot({ src, alt, className = '', eager = false }: { src: string; alt: string; className?: string; eager?: boolean }) {
   const [missing, setMissing] = useState(false)
   if (missing) return <div className={`aspect-[16/10] bg-panel ${className}`} role="img" aria-label={alt} />
-  return <img className={`block w-full ${className}`} src={src} alt={alt} loading="lazy" onError={() => setMissing(true)} />
+  return (
+    <img
+      className={`block w-full ${className}`}
+      src={src}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : "auto"}
+      onError={() => setMissing(true)}
+    />
+  )
+}
+
+/**
+ * The wireframe plant behind the page. Its code is fetched after the page has
+ * drawn, so it costs the first paint nothing; the canvas then fades in.
+ */
+function Backdrop() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let stop: (() => void) | undefined
+    let cancelled = false
+    const start = () => {
+      void import('./backdrop').then(({ mountBackdrop }) => {
+        const canvas = ref.current
+        if (cancelled || !canvas) return
+        stop = mountBackdrop(canvas)
+        canvas.dataset.ready = ''
+      })
+    }
+    const idle = 'requestIdleCallback' in window
+    const handle = idle ? requestIdleCallback(start, { timeout: 1500 }) : window.setTimeout(start, 300)
+    return () => {
+      cancelled = true
+      if (idle) cancelIdleCallback(handle)
+      else clearTimeout(handle)
+      stop?.()
+    }
+  }, [])
+  return <canvas ref={ref} className="backdrop" aria-hidden />
+}
+
+/** Picks the smaller file for small screens. Both are the same 31 second loop. */
+const demoSource = () => (innerWidth * Math.min(devicePixelRatio || 1, 2) >= 1400 ? '/demo/bullet-ai-demo-900.mp4' : '/demo/bullet-ai-demo-720.mp4')
+
+/**
+ * The demo reel. It sits small under the hero, grows as the page is scrolled until
+ * it fills the window with a margin around it, holds there, then scrolls away.
+ * The video file is not requested until the page has finished loading.
+ */
+function DemoReel() {
+  const section = useRef<HTMLElement>(null)
+  const pin = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const stopped = useRef(false) // the visitor pressed pause, so scrolling must not restart it
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    const sec = section.current
+    const el = frame.current
+    const vid = video.current
+    if (!sec || !el || !vid) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) stopped.current = true
+    vid.muted = true
+
+    let visible = false
+    const sync = () => {
+      if (!visible || document.readyState !== 'complete') return vid.pause()
+      if (!vid.getAttribute('src')) vid.src = demoSource()
+      if (!stopped.current) vid.play().catch(() => {})
+    }
+    const watcher = new IntersectionObserver((entries) => {
+      visible = entries.some((entry) => entry.isIntersecting)
+      sync()
+    })
+    watcher.observe(sec)
+    addEventListener('load', sync)
+
+    let raf = 0
+    let from = 1
+    let pinTop = 76
+    let applied = ''
+    const update = () => {
+      raf = 0
+      const span = innerHeight - pinTop
+      const p = span > 0 ? Math.min(1, Math.max(0, (innerHeight - sec.getBoundingClientRect().top) / span)) : 1
+      const next = `scale(${(from + (1 - from) * (1 - (1 - p) * (1 - p))).toFixed(4)})`
+      if (next === applied) return
+      applied = next
+      el.style.transform = next
+    }
+    const onScroll = () => {
+      raf ||= requestAnimationFrame(update)
+    }
+    const measure = () => {
+      from = parseFloat(getComputedStyle(sec).getPropertyValue('--demo-from')) || 1
+      pinTop = (pin.current && parseFloat(getComputedStyle(pin.current).top)) || 76
+      update()
+    }
+    if (!reduce) {
+      measure()
+      addEventListener('scroll', onScroll, { passive: true })
+      addEventListener('resize', measure)
+    }
+    return () => {
+      watcher.disconnect()
+      removeEventListener('load', sync)
+      removeEventListener('scroll', onScroll)
+      removeEventListener('resize', measure)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  const toggle = () => {
+    const vid = video.current
+    if (!vid) return
+    if (!vid.paused) {
+      stopped.current = true
+      vid.pause()
+      return
+    }
+    stopped.current = false
+    if (!vid.getAttribute('src')) vid.src = demoSource()
+    vid.play().catch(() => {})
+  }
+
+  return (
+    <section ref={section} className="demo" aria-label="Product demo">
+      <div ref={pin} className="demo-pin">
+        <div ref={frame} className="demo-frame">
+          <video
+            ref={video}
+            className="demo-video"
+            poster="/demo/poster.webp"
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-label="Bullet AI demo: a dashboard is described, built, opened in the code editor and published"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+          />
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <p className="tag text-ink-3 uppercase">Demo, 30 seconds, no sound</p>
+            <button type="button" className="tag flex items-center gap-2 text-ink-2 uppercase hover:text-ink" onClick={toggle}>
+              {playing ? <Pause size={13} strokeWidth={2} /> : <Play size={13} strokeWidth={2} />}
+              {playing ? 'Pause' : 'Play'}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="demo-hold" aria-hidden />
+    </section>
+  )
 }
 
 /** Section laid out like a drawing sheet: heading in the left margin, content on the right. */
@@ -179,7 +333,8 @@ const LINES: [string, string, boolean][] = [
 
 export function App() {
   return (
-    <div className="min-h-screen overflow-x-clip">
+    <div className="relative isolate min-h-screen overflow-x-clip">
+      <Backdrop />
       <header className="sticky top-0 z-30 border-b border-rule bg-paper">
         <div className="wrap flex h-[60px] items-center gap-10">
           <a className="flex items-center gap-2.5 font-display text-[17px] font-semibold [font-stretch:112%]" href="#top">
@@ -201,7 +356,7 @@ export function App() {
       <main id="top">
         {/* Hero: the claim on the left, the real workspace on the right, annotated like a drawing. */}
         <section className="wrap">
-          <div className="grid grid-cols-12 items-start gap-x-8 gap-y-12 pt-20 pb-16 max-lg:pt-14">
+          <div className="grid grid-cols-12 items-start gap-x-8 gap-y-12 pt-20 pb-12 max-lg:pt-14">
             <div className="col-span-5 max-lg:col-span-12">
               <h1 className="text-[58px] leading-[1.02] font-semibold tracking-[-0.02em] max-xl:text-[48px] max-md:text-[38px]">
                 Describe the screen. Watch it get built.
@@ -234,7 +389,12 @@ export function App() {
             <div className="col-span-7 max-lg:col-span-12">
               <figure className="relative lg:-mr-[22%]">
                 <div className="overflow-hidden rounded-[8px] border border-ink bg-panel">
-                  <Shot src="/shots/workspace.png" alt="The Bullet AI workspace: the builder on the left, the live plant dashboard on the right" />
+                  {/* workspace.webp is a lossless copy of workspace.png, about a fifth smaller. It is the first thing drawn, so it is not lazy. */}
+                  <Shot
+                    src="/shots/workspace.webp"
+                    alt="The Bullet AI workspace: the builder on the left, the live plant dashboard on the right"
+                    eager
+                  />
                 </div>
                 {CALLOUTS.map((c) => (
                   <span key={c.n} className="balloon absolute -translate-x-1/2 -translate-y-1/2 ring-2 ring-panel" style={{ left: c.left, top: c.top }} aria-hidden>
@@ -244,13 +404,19 @@ export function App() {
               </figure>
             </div>
           </div>
+        </section>
 
+        {/* Straight under the hero, so the top of the reel shows on the first screen. */}
+        <DemoReel />
+
+        <section className="wrap">
+          <div className="h-14 max-lg:h-10" />
           {/* Title block, as in the corner of an engineering drawing. */}
-          <dl className="grid grid-cols-5 border border-ink max-lg:grid-cols-2">
+          <dl className="grid grid-cols-5 border border-ink bg-paper max-lg:grid-cols-2">
             {TITLE_BLOCK.map(([k, v]) => (
               <div
                 key={k}
-                className="border-l border-ink px-4 py-3.5 first:border-l-0 max-lg:border-t max-lg:border-l-0 max-lg:[&:nth-child(-n+2)]:border-t-0 max-lg:[&:nth-child(even)]:border-l"
+                className="border-l border-ink px-4 py-3.5 first:border-l-0 max-lg:border-t max-lg:border-l-0 max-lg:[&:nth-child(-n+2)]:border-t-0 max-lg:[&:nth-child(even)]:border-l max-lg:last:col-span-2 max-lg:last:text-center"
               >
                 <dt className="tag text-ink-3 uppercase">{k}</dt>
                 <dd className="mt-1 text-[15.5px] font-medium">{v}</dd>
